@@ -146,6 +146,7 @@
         <h3 v-if="isDev" class="text-center bg-red">Development</h3>
       </v-list>
       <template #append>
+        <p class="text-center">v1.01</p>
         <ActionLogOut></ActionLogOut>
       </template>
     </v-navigation-drawer>
