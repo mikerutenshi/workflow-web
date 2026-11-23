@@ -10,6 +10,49 @@ fragment Color on Color {
   hexCode
 }
 
+fragment CuttingMaterial on CuttingMaterial {
+  id
+  code
+  name
+  pricePerUnit
+  areaUnit
+}
+
+fragment Part on Part {
+  id
+  name
+  order
+  defaultKind
+}
+
+fragment CuttingPartLine on CuttingPartToProductGroup {
+  partId
+  order
+  usage
+  usageUnit
+  part {
+    ...Part
+  }
+}
+
+fragment SizedMaterial on SizedMaterial {
+  id
+  code
+  name
+  pricePerPair
+  sizes {
+    ...Size
+  }
+}
+
+fragment SizedPartLine on SizedPartToProductGroup {
+  partId
+  order
+  part {
+    ...Part
+  }
+}
+
 fragment LaborCost on LaborCost {
   id
   type
@@ -136,6 +179,12 @@ query getProductGroups {
     productCategory {
       ...ProductCategory
     }
+    cuttingParts {
+      ...CuttingPartLine
+    }
+    sizedParts {
+      ...SizedPartLine
+    }
   }
 }
 
@@ -148,6 +197,12 @@ query getProductGroup($id: ID!) {
       ...ProductCategory
     }
     msrp
+    cuttingParts {
+      ...CuttingPartLine
+    }
+    sizedParts {
+      ...SizedPartLine
+    }
     createdBy
     updatedBy
   }
@@ -191,6 +246,16 @@ query getProduct($id: ID!) {
         id
       }
     }
+    cuttingMaterials {
+      partId
+      order
+      cuttingMaterialId
+    }
+    sizedMaterials {
+      partId
+      order
+      sizedMaterialId
+    }
     createdBy
     updatedBy
   }
@@ -230,4 +295,88 @@ query downloadProducts {
 
 query downloadProductGroups {
   downloadProductGroups
+}
+
+mutation createCuttingMaterial($data: CuttingMaterialCreateDto!) {
+  createCuttingMaterial(data: $data) {
+    ...CuttingMaterial
+  }
+}
+
+mutation updateCuttingMaterial($id: ID!, $data: CuttingMaterialCreateDto!) {
+  updateCuttingMaterial(id: $id, data: $data) {
+    id
+  }
+}
+
+mutation deleteCuttingMaterial($id: ID!) {
+  deleteCuttingMaterial(id: $id)
+}
+
+query getCuttingMaterials {
+  getCuttingMaterials {
+    ...CuttingMaterial
+  }
+}
+
+query getCuttingMaterial($id: ID!) {
+  getCuttingMaterial(id: $id) {
+    ...CuttingMaterial
+  }
+}
+
+mutation createPart($data: PartCreateDto!) {
+  createPart(data: $data) {
+    ...Part
+  }
+}
+
+mutation updatePart($id: ID!, $data: PartCreateDto!) {
+  updatePart(id: $id, data: $data) {
+    id
+  }
+}
+
+mutation deletePart($id: ID!) {
+  deletePart(id: $id)
+}
+
+query getParts {
+  getParts {
+    ...Part
+  }
+}
+
+query getPart($id: ID!) {
+  getPart(id: $id) {
+    ...Part
+  }
+}
+
+mutation createSizedMaterial($data: SizedMaterialCreateDto!) {
+  createSizedMaterial(data: $data) {
+    ...SizedMaterial
+  }
+}
+
+mutation updateSizedMaterial($id: ID!, $data: SizedMaterialCreateDto!) {
+  updateSizedMaterial(id: $id, data: $data) {
+    id
+  }
+}
+
+mutation deleteSizedMaterial($id: ID!) {
+  deleteSizedMaterial(id: $id)
+}
+
+query getSizedMaterials {
+  getSizedMaterials {
+    ...SizedMaterial
+  }
+}
+
+query getSizedMaterial($id: ID!) {
+  getSizedMaterial(id: $id) {
+    ...SizedMaterial
+  }
 }

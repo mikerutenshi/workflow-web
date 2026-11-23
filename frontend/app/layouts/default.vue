@@ -200,6 +200,28 @@
           @form-submit="handleDialogClose"
         ></ColorCreateForm>
       </template>
+      <template
+        v-else-if="dialog.content === DialogContent.CreateCuttingMaterial"
+      >
+        <CuttingMaterialCreateForm
+          :cutting-material-id="null"
+          @form-submit="handleDialogClose"
+        ></CuttingMaterialCreateForm>
+      </template>
+      <template v-else-if="dialog.content === DialogContent.CreatePart">
+        <PartCreateForm
+          :part-id="null"
+          @form-submit="handleDialogClose"
+        ></PartCreateForm>
+      </template>
+      <template
+        v-else-if="dialog.content === DialogContent.CreateSizedMaterial"
+      >
+        <SizedMaterialCreateForm
+          :sized-material-id="null"
+          @form-submit="handleDialogClose"
+        ></SizedMaterialCreateForm>
+      </template>
       <template v-else-if="dialog.content === DialogContent.UploadProducts">
         <ProductUploadForm @form-submit="handleDialogClose"></ProductUploadForm>
       </template>
@@ -234,13 +256,16 @@ import {
   mdiCashMultiple,
   mdiClipboardListOutline,
   mdiCogs,
+  mdiContentCut,
   mdiFactory,
   mdiFileCabinet,
   mdiHome,
   mdiPalette,
   mdiPlus,
+  mdiPuzzleOutline,
   mdiPrinter,
   mdiPrinterPos,
+  mdiShoePrint,
   mdiShoeSneaker,
   mdiTransfer,
   mdiWarehouse,
@@ -286,6 +311,9 @@ enum DialogContent {
   CreateSale = 'CREATE_SALE',
   CreateInventory = 'CREATE_INVENTORY',
   CreateColor = 'CREATE_COLOR',
+  CreateCuttingMaterial = 'CREATE_CUTTING_MATERIAL',
+  CreatePart = 'CREATE_PART',
+  CreateSizedMaterial = 'CREATE_SIZED_MATERIAL',
   UploadProducts = 'UPLOAD_PRODUCTS',
   UploadInvProducts = 'UPLOAD_INV_PRODUCTS',
 }
@@ -299,6 +327,9 @@ const createRouteToContent: Record<string, DialogContent> = {
   'setting-artisans': DialogContent.CreateArtisan,
   'setting-inventories': DialogContent.CreateInventory,
   'setting-colors': DialogContent.CreateColor,
+  'setting-cutting-materials': DialogContent.CreateCuttingMaterial,
+  'setting-sized-materials': DialogContent.CreateSizedMaterial,
+  'setting-parts': DialogContent.CreatePart,
 };
 
 const dialog = reactive({
@@ -324,6 +355,12 @@ const dialogTitle = computed(() => {
       return t('page.inventory_create');
     case DialogContent.CreateColor:
       return t('page.color_create');
+    case DialogContent.CreateCuttingMaterial:
+      return t('page.cutting_material_create');
+    case DialogContent.CreateSizedMaterial:
+      return t('page.sized_material_create');
+    case DialogContent.CreatePart:
+      return t('page.part_create');
     case DialogContent.UploadProducts:
       return 'Upload';
     case DialogContent.UploadInvProducts:
@@ -403,6 +440,18 @@ const createBtns = [
   },
   {
     routeName: 'setting-colors',
+    clearances: [Role.Superuser, Role.Finance, Role.Planner],
+  },
+  {
+    routeName: 'setting-cutting-materials',
+    clearances: [Role.Superuser, Role.Finance, Role.Planner],
+  },
+  {
+    routeName: 'setting-sized-materials',
+    clearances: [Role.Superuser, Role.Finance, Role.Planner],
+  },
+  {
+    routeName: 'setting-parts',
     clearances: [Role.Superuser, Role.Finance, Role.Planner],
   },
 ];
@@ -520,6 +569,24 @@ const navItems = computed(() => {
           title: t('nav.setting_colors'),
           route: localePath('/setting/colors'),
           icon: mdiPalette,
+          clearances: [Role.Superuser, Role.Finance, Role.Planner],
+        },
+        {
+          title: t('nav.setting_cutting_materials'),
+          route: localePath('/setting/cutting-materials'),
+          icon: mdiContentCut,
+          clearances: [Role.Superuser, Role.Finance, Role.Planner],
+        },
+        {
+          title: t('nav.setting_sized_materials'),
+          route: localePath('/setting/sized-materials'),
+          icon: mdiShoePrint,
+          clearances: [Role.Superuser, Role.Finance, Role.Planner],
+        },
+        {
+          title: t('nav.setting_parts'),
+          route: localePath('/setting/parts'),
+          icon: mdiPuzzleOutline,
           clearances: [Role.Superuser, Role.Finance, Role.Planner],
         },
         {

@@ -441,6 +441,88 @@ type InvAdjSimpleDto {
   totalVariance: Int!
 }
 
+type CuttingMaterial {
+  id: ID!
+  code: String!
+  name: String!
+  pricePerUnit: Int!
+  areaUnit: AreaUnit!
+}
+
+enum AreaUnit {
+  CM2
+  M2
+  SQFT
+}
+
+type CuttingMaterialToProduct {
+  productId: ID!
+  productGroupId: ID!
+  partId: ID!
+  order: Int!
+  cuttingMaterialId: ID!
+  cuttingMaterial: CuttingMaterial!
+}
+
+type SizedMaterial {
+  id: ID!
+  code: String!
+  name: String!
+  pricePerPair: Int!
+  sizes: [Size!]!
+}
+
+type SizedMaterialToProduct {
+  productId: ID!
+  productGroupId: ID!
+  partId: ID!
+  order: Int!
+  sizedMaterialId: ID!
+  sizedMaterial: SizedMaterial!
+}
+
+type ProductDetailDto {
+  id: ID!
+  createdBy: ID!
+  updatedBy: ID
+  createdAt: Date!
+  updatedAt: Date!
+  sku: String!
+  productGroupId: ID!
+  productGroup: ProductGroupWithCategory!
+  productColors: [ColorToProductWithColor!]!
+  cuttingMaterials: [CuttingMaterialToProduct!]!
+  sizedMaterials: [SizedMaterialToProduct!]!
+}
+
+type Part {
+  id: ID!
+  name: String!
+  order: Int!
+  defaultKind: PartKind
+}
+
+enum PartKind {
+  CUTTING
+  SIZED
+}
+
+type CuttingPartToProductGroup {
+  productGroupId: ID!
+  partId: ID!
+  order: Int!
+  usage: String!
+  usageUnit: AreaUnit!
+  part: Part!
+}
+
+type SizedPartToProductGroup {
+  productGroupId: ID!
+  partId: ID!
+  order: Int!
+  part: Part!
+}
+
 type ProductGroupGetDto {
   id: ID!
   createdBy: ID!
@@ -452,6 +534,8 @@ type ProductGroupGetDto {
   productCategoryId: ID!
   msrp: Float
   productCategory: ProductCategory!
+  cuttingParts: [CuttingPartToProductGroup!]!
+  sizedParts: [SizedPartToProductGroup!]!
 }
 
 type LaborCost {
@@ -650,8 +734,14 @@ type Query {
   getColors: [Color!]!
   getColor(id: ID!): Color!
   downloadColors: String!
-  getProducts: [ProductDto!]!
-  getProduct(id: ID!): ProductDto!
+  getCuttingMaterials: [CuttingMaterial!]!
+  getCuttingMaterial(id: ID!): CuttingMaterial!
+  getParts: [Part!]!
+  getPart(id: ID!): Part!
+  getSizedMaterials: [SizedMaterial!]!
+  getSizedMaterial(id: ID!): SizedMaterial!
+  getProducts: [ProductDetailDto!]!
+  getProduct(id: ID!): ProductDetailDto!
   downloadProducts: String!
   getProductCategories: [ProductCategory!]!
   getProductCategory(id: ID!): ProductCategory!
@@ -702,6 +792,15 @@ type Mutation {
   createColor(data: ColorCreateDto!): Color!
   updateColor(id: ID!, data: ColorCreateDto!): Color!
   deleteColor(id: ID!): Boolean!
+  createCuttingMaterial(data: CuttingMaterialCreateDto!): CuttingMaterial!
+  updateCuttingMaterial(id: ID!, data: CuttingMaterialCreateDto!): CuttingMaterial!
+  deleteCuttingMaterial(id: ID!): Boolean!
+  createPart(data: PartCreateDto!): Part!
+  updatePart(id: ID!, data: PartCreateDto!): Part!
+  deletePart(id: ID!): Boolean!
+  createSizedMaterial(data: SizedMaterialCreateDto!): SizedMaterial!
+  updateSizedMaterial(id: ID!, data: SizedMaterialCreateDto!): SizedMaterial!
+  deleteSizedMaterial(id: ID!): Boolean!
   createProduct(data: ProductCreateDto!): Product!
   updateProduct(id: ID!, data: ProductUpdateDto!): Product!
   deleteProduct(id: ID!): Boolean!
@@ -786,16 +885,52 @@ input ColorCreateDto {
   hexCode: String!
 }
 
+input CuttingMaterialCreateDto {
+  code: String!
+  name: String!
+  pricePerUnit: Int!
+  areaUnit: AreaUnit!
+}
+
+input PartCreateDto {
+  name: String!
+  order: Int!
+  defaultKind: PartKind
+}
+
+input SizedMaterialCreateDto {
+  code: String!
+  name: String!
+  pricePerPair: Int!
+  sizeIds: [ID!]!
+}
+
 input ProductCreateDto {
   sku: String!
   productGroupId: ID!
   colorIds: [ID!]!
+  cuttingMaterials: [CuttingMaterialToProductInputDto!]
+  sizedMaterials: [SizedMaterialToProductInputDto!]
+}
+
+input CuttingMaterialToProductInputDto {
+  partId: ID!
+  order: Int!
+  cuttingMaterialId: ID!
+}
+
+input SizedMaterialToProductInputDto {
+  partId: ID!
+  order: Int!
+  sizedMaterialId: ID!
 }
 
 input ProductUpdateDto {
   sku: String
   productGroupId: ID
   colorIds: [ID!]
+  cuttingMaterials: [CuttingMaterialToProductInputDto!]
+  sizedMaterials: [SizedMaterialToProductInputDto!]
 }
 
 input CsvUploadDto {
@@ -816,6 +951,20 @@ input ProductGroupCreateDto {
   productCategoryId: ID!
   name: String
   msrp: Float
+  cuttingParts: [CuttingPartToProductGroupInputDto!]
+  sizedParts: [SizedPartToProductGroupInputDto!]
+}
+
+input CuttingPartToProductGroupInputDto {
+  partId: ID!
+  order: Int!
+  usage: String!
+  usageUnit: AreaUnit!
+}
+
+input SizedPartToProductGroupInputDto {
+  partId: ID!
+  order: Int!
 }
 
 input ProductGroupUpdateDto {
@@ -823,6 +972,8 @@ input ProductGroupUpdateDto {
   productCategoryId: ID
   name: String
   msrp: Float
+  cuttingParts: [CuttingPartToProductGroupInputDto!]
+  sizedParts: [SizedPartToProductGroupInputDto!]
 }
 
 input LaborCostUpsertDto {

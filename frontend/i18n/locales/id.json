@@ -29,7 +29,10 @@
     "setting_inventories": "Gudang",
     "setting_colors": "Warna",
     "setting_users": "Pengguna",
-    "inventory_adjustments": "Penyesuaian Stok"
+    "inventory_adjustments": "Penyesuaian Stok",
+    "setting_cutting_materials": "Bahan Potong",
+    "setting_parts": "Bagian",
+    "setting_sized_materials": "Bahan Ukuran"
   },
   "page": {
     "artisan_create": "Buat Perajin Baru",
@@ -87,7 +90,16 @@
     "inv_adj_create": "Buat Penyesuaian Stok Baru",
     "inv_adj_edit": "Ubah Penyesuaian Stok",
     "inv_adj_view": "Lihat Penyesuaian Stok",
-    "post_adj_confirm": "Konfirmasi Posting Penyesuaian"
+    "post_adj_confirm": "Konfirmasi Posting Penyesuaian",
+    "setting_cutting_materials": "Pengaturan Bahan Potong",
+    "cutting_material_create": "Buat Bahan Potong Baru",
+    "cutting_material_edit": "Ubah Bahan Potong",
+    "setting_parts": "Pengaturan Bagian",
+    "part_create": "Buat Bagian Baru",
+    "part_edit": "Ubah Bagian",
+    "setting_sized_materials": "Pengaturan Bahan Ukuran",
+    "sized_material_create": "Buat Bahan Ukuran Baru",
+    "sized_material_edit": "Ubah Bahan Ukuran"
   },
   "btn": {
     "setting-products": "Sepatu Baru",
@@ -121,7 +133,14 @@
     "register": "Daftar",
     "inv-adjs": "Penyesuaian Stok Baru",
     "add_counted_item": "Tambah Sepatu Terhitung",
-    "post_adjustment": "Posting Penyesuaian"
+    "post_adjustment": "Posting Penyesuaian",
+    "setting-cutting-materials": "Bahan Potong Baru",
+    "add_cutting_part": "Tambah Bagian Potong",
+    "setting-parts": "Bagian Baru",
+    "setting-sized-materials": "Bahan Ukuran Baru",
+    "add_sized_part": "Tambah Bagian Ukuran",
+    "select_all": "Semua",
+    "clear": "Kosongkan"
   },
   "label": {
     "id": "ID",
@@ -239,7 +258,27 @@
     "pending_trf_warning": "{count} pasang sedang dipesan oleh transfer yang berjalan dan tidak dihitung di kolom Sistem, walaupun mungkin masih ada secara fisik. Jangan hitung barang tersebut, atau selesaikan transfernya dahulu.",
     "post_adj_confirm": "Apakah anda yakin akan posting penyesuaian ini? Stok akan berubah dan tidak dapat dibatalkan.",
     "show_adj_detail": "Lihat Detail Penyesuaian",
-    "pending_trf_nos": "Transfer: {trfNos}"
+    "pending_trf_nos": "Transfer: {trfNos}",
+    "code": "Kode",
+    "price_per_unit": "Harga per Satuan Luas",
+    "area_unit": "Satuan Luas",
+    "display_order": "Urutan Tampil",
+    "display_order_hint": "Angka lebih kecil tampil lebih dulu",
+    "cutting_parts": "Bagian Potong",
+    "cutting_parts_hint": "Luas bahan yang dipakai per pasang untuk tiap bagian",
+    "usage_per_pair": "Pemakaian per Pasang",
+    "cutting_materials": "Bahan Potong",
+    "per_pair": "per pasang",
+    "part": "Bagian",
+    "default_kind": "Jenis Bawaan",
+    "default_kind_hint": "Bagian ini tampil di daftar bahan yang mana",
+    "sized_parts": "Bagian Ukuran",
+    "sized_parts_hint": "Bagian yang dibeli per ukuran sepatu, satu pasang per pasang",
+    "sized_materials": "Bahan Ukuran",
+    "price_per_pair": "Harga per Pasang",
+    "available_sizes": "Ukuran Tersedia",
+    "no_sizes": "Belum ada ukuran",
+    "one_pair_per_pair": "Satu pasang per pasang, sesuai ukuran"
   },
   "card": {
     "fill_quantities": "Isi Jumlah Sepatu",
@@ -304,7 +343,9 @@
       "decimal_number": "Harus berupa angka dengan maksimal 4 digit di belakang koma",
       "custom": "Nilai tidak valid",
       "not_a_number": "Harus berupa angka",
-      "required_selection": "Silakan pilih salah satu"
+      "required_selection": "Silakan pilih salah satu",
+      "decimal_2_places": "Harus berupa angka dengan maksimal 2 digit di belakang koma",
+      "positive_number": "Harus lebih dari 0"
     },
     "types": {
       "object": "Tipe harus berupa objek",
@@ -323,7 +364,8 @@
       "conflict_retry": "Sistem sedang sibuk. Silakan coba lagi.",
       "unavailable": "Tidak dapat terhubung ke basis data saat ini. Silakan coba lagi sebentar.",
       "unknown": "Terjadi kesalahan saat menyimpan. Silakan coba lagi."
-    }
+    },
+    "part_in_both_bom": "\"{part}\" tidak bisa menjadi bagian potong sekaligus bagian ukuran pada model yang sama."
   },
   "N/A": "N/A",
   "status": {
@@ -361,5 +403,15 @@
     "PRODUCTION": "Produksi",
     "ADJUSTMENT": "Penyesuaian",
     "REVERSION": "Pembatalan"
+  },
+  "area_unit": {
+    "CM2": "cm²",
+    "M2": "m²",
+    "SQFT": "ft²"
+  },
+  "part_kind": {
+    "CUTTING": "Potong",
+    "SIZED": "Ukuran",
+    "BOTH": "Keduanya"
   }
 }

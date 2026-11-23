@@ -3,7 +3,9 @@ import { Cities } from '#imports';
 import { Provinces } from '#imports';
 import {
   AdjReason,
+  AreaUnit,
   InvType,
+  PartKind,
   Job,
   Gender,
   Progress,
@@ -91,6 +93,25 @@ export const ProductSchema = z.object({
     .string()
     .regex(/^[A-Z]{1,2}[A-Za-z0-9]{5,7}-[a-zA-Z.\s]+(\/[a-zA-Z.\s]*)*$/),
   colorIds: z.array(positiveNumberString),
+  // One entry per BOM line of the product's group that has a material picked.
+  cuttingMaterials: z
+    .array(
+      z.object({
+        partId: positiveNumberString,
+        order: z.number().int().min(1),
+        cuttingMaterialId: positiveNumberString,
+      }),
+    )
+    .default([]),
+  sizedMaterials: z
+    .array(
+      z.object({
+        partId: positiveNumberString,
+        order: z.number().int().min(1),
+        sizedMaterialId: positiveNumberString,
+      }),
+    )
+    .default([]),
 });
 
 export const TagSchema = z.object({
@@ -108,11 +129,59 @@ export const ProductCategorySchema = z.object({
   gender: z.nativeEnum(Gender),
 });
 
+export const CuttingMaterialSchema = z.object({
+  code: z.string().min(1).trim(),
+  name: z.string().min(1).trim(),
+  pricePerUnit: z.number().int().min(0),
+  areaUnit: z.nativeEnum(AreaUnit),
+});
+
+export const SizedMaterialSchema = z.object({
+  code: z.string().min(1).trim(),
+  name: z.string().min(1).trim(),
+  pricePerPair: z.number().int().min(0),
+  sizeIds: z.array(positiveNumberString).default([]),
+});
+
+export const PartSchema = z.object({
+  name: z.string().min(1).trim(),
+  order: z.number().int().min(0),
+  defaultKind: z.nativeEnum(PartKind).nullable().optional(),
+});
+
 export const ProductGroupSchema = z.object({
   skuNumeric: z.string().max(7).min(5),
   productCategoryId: positiveNumberString,
   name: z.string().min(1).trim().optional().nullable(),
   msrp: z.number().min(100000).max(3000000).optional().nullable(),
+  // Bill of materials: usage per pair for each cutting part line.
+  cuttingParts: z
+    .array(
+      z.object({
+        partId: positiveNumberString,
+        order: z.number().int().min(1),
+        usage: z
+          .string()
+          .trim()
+          .refine((val) => /^\d+(\.\d{1,2})?$/.test(val), {
+            params: { i18n: 'zodI18n.errors.decimal_2_places' },
+          })
+          .refine((val) => Number(val) > 0, {
+            params: { i18n: 'zodI18n.errors.positive_number' },
+          }),
+        usageUnit: z.nativeEnum(AreaUnit),
+      }),
+    )
+    .default([]),
+  // Sized bill of materials: one pair of each part per pair, in the pair's size.
+  sizedParts: z
+    .array(
+      z.object({
+        partId: positiveNumberString,
+        order: z.number().int().min(1),
+      }),
+    )
+    .default([]),
 });
 
 export const WorkSchema = z.object({

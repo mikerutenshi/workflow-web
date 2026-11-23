@@ -130,6 +130,58 @@
         @click="colorSelections.push(placeholderColor)"
         >{{ $t('btn.add_color') }}</v-btn
       >
+
+      <v-card v-if="cuttingLines.length" variant="outlined" class="mt-6">
+        <v-card-title class="text-subtitle-1">
+          {{ $t('label.cutting_materials') }}
+        </v-card-title>
+        <v-card-text>
+          <v-autocomplete
+            v-for="line in cuttingLines"
+            :key="bomLineKey(line)"
+            :model-value="cuttingChoices[bomLineKey(line)] ?? null"
+            @update:model-value="
+              (id) => (cuttingChoices[bomLineKey(line)] = id ?? null)
+            "
+            :items="cuttingMaterialsData?.getCuttingMaterials"
+            :item-title="(m) => `${m.code} · ${m.name}`"
+            item-value="id"
+            :loading="isFetchingCuttingMaterials"
+            :label="bomLineLabel(line.part.name, line, cuttingLines)"
+            :hint="`${line.usage} ${$t(`area_unit.${line.usageUnit}`)} ${$t('label.per_pair')}`"
+            persistent-hint
+            clearable
+            auto-select-first
+            class="mb-2"
+          />
+        </v-card-text>
+      </v-card>
+
+      <v-card v-if="sizedLines.length" variant="outlined" class="mt-4">
+        <v-card-title class="text-subtitle-1">
+          {{ $t('label.sized_materials') }}
+        </v-card-title>
+        <v-card-text>
+          <v-autocomplete
+            v-for="line in sizedLines"
+            :key="bomLineKey(line)"
+            :model-value="sizedChoices[bomLineKey(line)] ?? null"
+            @update:model-value="
+              (id) => (sizedChoices[bomLineKey(line)] = id ?? null)
+            "
+            :items="sizedMaterialsData?.getSizedMaterials"
+            :item-title="(m) => `${m.code} · ${m.name}`"
+            item-value="id"
+            :loading="isFetchingSizedMaterials"
+            :label="bomLineLabel(line.part.name, line, sizedLines)"
+            :hint="sizedHint(sizedChoices[bomLineKey(line)])"
+            persistent-hint
+            clearable
+            auto-select-first
+            class="mb-2"
+          />
+        </v-card-text>
+      </v-card>
     </v-card-text>
 
     <v-card-actions>
@@ -178,6 +230,8 @@ import {
   CreateProductDocument,
   DeleteProductDocument,
   GetColorsDocument,
+  GetCuttingMaterialsDocument,
+  GetSizedMaterialsDocument,
   GetProductDocument,
   GetProductGroupsDocument,
   UpdateProductDocument,
@@ -284,6 +338,79 @@ const {
   tags: [CACHE_PRODUCT_GROUPS],
 });
 
+const {
+  data: cuttingMaterialsData,
+  isFetching: isFetchingCuttingMaterials,
+} = useQuery({
+  query: GetCuttingMaterialsDocument,
+  tags: [CACHE_CUTTING_MATERIALS],
+});
+
+const { data: sizedMaterialsData, isFetching: isFetchingSizedMaterials } =
+  useQuery({
+    query: GetSizedMaterialsDocument,
+    tags: [CACHE_SIZED_MATERIALS],
+  });
+
+// BOM lines of the selected group; the product picks a material for each.
+const selectedGroup = computed(() =>
+  productGroupsData.value?.getProductGroups.find(
+    (g) => g.id == productGroupId.value.value,
+  ),
+);
+const cuttingLines = computed(() => selectedGroup.value?.cuttingParts ?? []);
+const sizedLines = computed(() => selectedGroup.value?.sizedParts ?? []);
+
+// Keyed by bomLineKey. Choices for lines outside the selected group are
+// ignored when sending (the server also clears them on a group change).
+const cuttingChoices = ref<Record<string, string | null>>({});
+const sizedChoices = ref<Record<string, string | null>>({});
+
+watch(
+  [cuttingLines, cuttingChoices],
+  ([lines, choices]) => {
+    setFieldValue(
+      'cuttingMaterials',
+      lines
+        .filter((line) => choices[bomLineKey(line)])
+        .map((line) => ({
+          partId: line.partId,
+          order: line.order,
+          cuttingMaterialId: choices[bomLineKey(line)] as string,
+        })),
+    );
+  },
+  { deep: true, immediate: true },
+);
+watch(
+  [sizedLines, sizedChoices],
+  ([lines, choices]) => {
+    setFieldValue(
+      'sizedMaterials',
+      lines
+        .filter((line) => choices[bomLineKey(line)])
+        .map((line) => ({
+          partId: line.partId,
+          order: line.order,
+          sizedMaterialId: choices[bomLineKey(line)] as string,
+        })),
+    );
+  },
+  { deep: true, immediate: true },
+);
+
+// Hint under a sized-material select: the chosen material's size ranges.
+function sizedHint(materialId: string | null | undefined): string {
+  const material = sizedMaterialsData.value?.getSizedMaterials.find(
+    (m) => m.id === materialId,
+  );
+  if (!material) return t('label.one_pair_per_pair');
+  if (!material.sizes.length) return t('label.no_sizes');
+  return summarizeSizes(material.sizes)
+    .map((g) => `${g.ranges} (${t(renderGender(g.gender))})`)
+    .join(' · ');
+}
+
 const placeholderColor = {
   id: '',
   name: '',
@@ -308,6 +435,18 @@ if (productId) {
         sku: product.sku,
         productGroupId: product.productGroup.id,
       });
+      cuttingChoices.value = Object.fromEntries(
+        product.cuttingMaterials.map((choice) => [
+          bomLineKey(choice),
+          choice.cuttingMaterialId,
+        ]),
+      );
+      sizedChoices.value = Object.fromEntries(
+        product.sizedMaterials.map((choice) => [
+          bomLineKey(choice),
+          choice.sizedMaterialId,
+        ]),
+      );
       // msrpMasked.value = product.productGroup.msrp?.toString() ?? '';
       const ids = product.productColors.map((productColor) => {
         return productColor.color.id;

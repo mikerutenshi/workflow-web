@@ -1,5 +1,7 @@
 import {
   AdjReason,
+  AreaUnit,
+  PartKind,
   Gender,
   InvType,
   Job,
@@ -118,3 +120,5 @@ registerEnumType(Progress, { name: 'Progress' });
 registerEnumType(InvType, { name: 'InvType' });
 registerEnumType(TxType, { name: 'TxType' });
 registerEnumType(AdjReason, { name: 'AdjReason' });
+registerEnumType(AreaUnit, { name: 'AreaUnit' });
+registerEnumType(PartKind, { name: 'PartKind' });

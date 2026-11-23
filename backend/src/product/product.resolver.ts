@@ -4,7 +4,7 @@ import { Product } from '@/models/product.model';
 import { ParseIntPipe, UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ProductCreateDto } from './dto/product-create.dto';
-import { ProductDto } from './dto/product.dto';
+import { ProductDetailDto } from './dto/product-detail.dto';
 import { ProductService } from './product.service';
 import { RoleGuard } from '@/guards/role.guard';
 import { Roles } from '@/guards/roles.decorator';
@@ -38,16 +38,16 @@ export class ProductResolver {
   }
 
   @UseGuards(AuthGuard)
-  @Query(() => [ProductDto])
-  getProducts(): Promise<ProductDto[]> {
+  @Query(() => [ProductDetailDto])
+  getProducts(): Promise<ProductDetailDto[]> {
     return this.productService.getProducts();
   }
 
   @UseGuards(AuthGuard)
-  @Query(() => ProductDto)
+  @Query(() => ProductDetailDto)
   getProduct(
     @Args('id', { type: () => ID }, ParseIntPipe) id: number,
-  ): Promise<ProductDto> {
+  ): Promise<ProductDetailDto> {
     return this.productService.getProduct(id);
   }
 

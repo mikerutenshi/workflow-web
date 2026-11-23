@@ -1,6 +1,15 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
-import { Transform } from 'class-transformer';
-import { IsArray, IsInt, Matches, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsArray,
+  IsInt,
+  IsOptional,
+  Matches,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { CuttingMaterialToProductInputDto } from './cutting-material-to-product-input.dto';
+import { SizedMaterialToProductInputDto } from './sized-material-to-product-input.dto';
 
 // The actor is taken from the authenticated context, never from the payload,
 // so a client cannot claim to have acted as someone else.
@@ -26,4 +35,18 @@ export class ProductCreateDto {
   @IsInt({ each: true })
   @Min(1, { each: true })
   colorIds!: number[];
+
+  // Material per BOM line of the product's group. Omitted = leave unchanged (on update).
+  @Field(() => [CuttingMaterialToProductInputDto], { nullable: true })
+  @IsOptional()
+  @Type(() => CuttingMaterialToProductInputDto)
+  @ValidateNested({ each: true })
+  cuttingMaterials?: CuttingMaterialToProductInputDto[];
+
+  // Sized material per sized BOM line. Omitted = leave unchanged (on update).
+  @Field(() => [SizedMaterialToProductInputDto], { nullable: true })
+  @IsOptional()
+  @Type(() => SizedMaterialToProductInputDto)
+  @ValidateNested({ each: true })
+  sizedMaterials?: SizedMaterialToProductInputDto[];
 }

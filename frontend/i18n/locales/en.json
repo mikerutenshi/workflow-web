@@ -29,7 +29,10 @@
     "setting_inventories": "Warehouses",
     "setting_colors": "Colors",
     "setting_users": "Users",
-    "inventory_adjustments": "Stock Adjustments"
+    "inventory_adjustments": "Stock Adjustments",
+    "setting_cutting_materials": "Cutting Materials",
+    "setting_parts": "Parts",
+    "setting_sized_materials": "Sized Materials"
   },
   "page": {
     "artisan_create": "Create a New Artisan",
@@ -87,7 +90,16 @@
     "inv_adj_create": "Create a New Stock Adjustment",
     "inv_adj_edit": "Edit a Stock Adjustment",
     "inv_adj_view": "View a Stock Adjustment",
-    "post_adj_confirm": "Post Adjustment Confirmation"
+    "post_adj_confirm": "Post Adjustment Confirmation",
+    "setting_cutting_materials": "Cutting Materials Setting",
+    "cutting_material_create": "Create a New Cutting Material",
+    "cutting_material_edit": "Edit a Cutting Material",
+    "setting_parts": "Parts Setting",
+    "part_create": "Create a New Part",
+    "part_edit": "Edit a Part",
+    "setting_sized_materials": "Sized Materials Setting",
+    "sized_material_create": "Create a New Sized Material",
+    "sized_material_edit": "Edit a Sized Material"
   },
   "btn": {
     "setting-products": "New Shoe",
@@ -121,7 +133,14 @@
     "register": "Register",
     "inv-adjs": "New Stock Adjustment",
     "add_counted_item": "Add Counted Shoe",
-    "post_adjustment": "Post Adjustment"
+    "post_adjustment": "Post Adjustment",
+    "setting-cutting-materials": "New Cutting Material",
+    "add_cutting_part": "Add Cutting Part",
+    "setting-parts": "New Part",
+    "setting-sized-materials": "New Sized Material",
+    "add_sized_part": "Add Sized Part",
+    "select_all": "All",
+    "clear": "None"
   },
   "label": {
     "id": "ID",
@@ -239,7 +258,27 @@
     "pending_trf_warning": "{count} pair(s) are reserved by transfers in progress and are excluded from the System column, though they may still be physically present. Exclude them from your count, or complete the transfers first.",
     "post_adj_confirm": "Are you sure you want to post this adjustment? Stock will be changed and this cannot be undone.",
     "show_adj_detail": "Show Adjustment Detail",
-    "pending_trf_nos": "Transfers: {trfNos}"
+    "pending_trf_nos": "Transfers: {trfNos}",
+    "code": "Code",
+    "price_per_unit": "Price per Unit Area",
+    "area_unit": "Area Unit",
+    "display_order": "Display Order",
+    "display_order_hint": "Lower numbers are listed first",
+    "cutting_parts": "Cutting Parts",
+    "cutting_parts_hint": "Material area used per pair for each part",
+    "usage_per_pair": "Usage per Pair",
+    "cutting_materials": "Cutting Materials",
+    "per_pair": "per pair",
+    "part": "Part",
+    "default_kind": "Default Type",
+    "default_kind_hint": "Which bill of materials section lists this part",
+    "sized_parts": "Sized Parts",
+    "sized_parts_hint": "Parts bought per shoe size, one pair per pair",
+    "sized_materials": "Sized Materials",
+    "price_per_pair": "Price per Pair",
+    "available_sizes": "Available Sizes",
+    "no_sizes": "No sizes yet",
+    "one_pair_per_pair": "One pair per pair, in the pair’s size"
   },
   "card": {
     "fill_quantities": "Enter Shoe Quantity",
@@ -304,7 +343,9 @@
       "decimal_number": "Must be a number with up to 4 decimal places",
       "custom": "Invalid value",
       "not_a_number": "Must be a number",
-      "required_selection": "Please make a selection"
+      "required_selection": "Please make a selection",
+      "decimal_2_places": "Must be a number with up to 2 decimal places",
+      "positive_number": "Must be greater than 0"
     },
     "types": {
       "object": "Type should be object",
@@ -323,7 +364,8 @@
       "conflict_retry": "The system was busy. Please try again.",
       "unavailable": "Can't reach the database right now. Please try again shortly.",
       "unknown": "Something went wrong while saving. Please try again."
-    }
+    },
+    "part_in_both_bom": "\"{part}\" can't be both a cutting part and a sized part of the same model."
   },
   "N/A": "N/A",
   "status": {
@@ -361,5 +403,15 @@
     "PRODUCTION": "Production",
     "ADJUSTMENT": "Adjustment",
     "REVERSION": "Reversion"
+  },
+  "area_unit": {
+    "CM2": "cm²",
+    "M2": "m²",
+    "SQFT": "ft²"
+  },
+  "part_kind": {
+    "CUTTING": "Cutting",
+    "SIZED": "Sized",
+    "BOTH": "Both"
   }
 }
