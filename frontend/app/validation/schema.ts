@@ -125,7 +125,7 @@ export const MaterialSchema = z.object({
   // Optional: materials imported from the old system have no price yet.
   pricePerUnit: z.number().int().min(0).nullable().optional(),
   // Bought and used per shoe size; the unit is then pair.
-  perSize: z.boolean(),
+  isPerSize: z.boolean(),
   // Parts it is used for; filters the material dropdowns.
   partIds: z.array(positiveNumberString).min(1),
 });
@@ -134,6 +134,8 @@ export const PartSchema = z.object({
   name: z.string().min(1).trim(),
   // Position (1 = first); others shift. Empty = the end for a new part.
   order: z.number().int().min(1).nullable().optional(),
+  // A shoe group may list the part more than once; otherwise one line.
+  isRepeatable: z.boolean().default(false),
 });
 
 export const ProductGroupSchema = z.object({

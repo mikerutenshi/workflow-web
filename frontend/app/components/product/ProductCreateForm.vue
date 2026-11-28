@@ -37,17 +37,7 @@
                     .filter(Boolean)
                     .join(' | ')
                 "
-              >
-                <template #append>
-                  <v-btn
-                    color="primary"
-                    :icon="mdiPencil"
-                    size="small"
-                    variant="text"
-                    @click.stop="showDialogWithId(item.id)"
-                  ></v-btn>
-                </template>
-              </v-list-item>
+              />
             </template>
           </v-autocomplete>
         </v-col>
@@ -57,14 +47,6 @@
           xl="2"
           class="d-flex justify-end align-center ga-2"
         >
-          <v-btn
-            :aria-label="$t('btn.edit_product_group')"
-            :disabled="!productGroupId.value.value"
-            :icon="mdiPencil"
-            color="primary"
-            variant="tonal"
-            @click="showDialogWithId(String(productGroupId.value.value))"
-          ></v-btn>
           <v-btn
             :prepend-icon="mdiPlus"
             color="primary"
@@ -183,16 +165,12 @@
   </v-form>
 
   <ActionEditItemDialog
-    :dialogTitle="
-      selectionId
-        ? $t('page.product_group_edit')
-        : $t('page.product_group_create')
-    "
+    :dialogTitle="$t('page.product_group_create')"
     v-model="dialogForm"
   >
     <ProductGroupCreateForm
       @form-submit="handleDialogClose"
-      :product-group-id="selectionId"
+      :product-group-id="null"
     ></ProductGroupCreateForm>
   </ActionEditItemDialog>
 </template>
@@ -205,7 +183,7 @@
 
 <script setup lang="ts">
 import { useAuthStore } from '@/stores/auth';
-import { mdiPencil, mdiPlus } from '@mdi/js';
+import { mdiPlus } from '@mdi/js';
 import { useMutation, useQuery } from 'villus';
 import { useRoute } from 'vue-router';
 import {
@@ -234,7 +212,6 @@ const props = defineProps({
 const productId = (route.params.id as string) || props.productId;
 const emit = defineEmits(['form-submit']);
 const dialogForm = ref(false);
-const selectionId = ref('');
 
 const validationSchema = toTypedSchema(ProductSchema);
 const { handleSubmit, values, setValues, setFieldValue } = useForm({
@@ -363,7 +340,7 @@ function lineHint(line: { partId: string; order: number; quantity: string; unit:
   const chosen = materialsData.value?.getMaterials.find(
     (m) => m.id === choices.value[bomLineKey(line)],
   );
-  return chosen?.perSize ? `${text} · ${t('label.per_shoe_size')}` : text;
+  return chosen?.isPerSize ? `${text} · ${t('label.per_shoe_size')}` : text;
 }
 
 watch(
@@ -434,24 +411,12 @@ if (productId) {
   });
 }
 
-function showDialogWithId(id: string) {
-  dialogForm.value = true;
-  selectionId.value = id;
-}
+// Groups are edited in Settings → Shoe Groups; here one can only be added,
+// and the new group is selected.
 function handleDialogClose(groupId?: string | null) {
-  const editedId = selectionId.value;
   dialogForm.value = false;
-  selectionId.value = '';
   executeFetchProductGroups();
-
-  if (groupId) {
-    productGroupId.setValue(groupId);
-  } else if (
-    groupId === null &&
-    editedId === String(productGroupId.value.value ?? '')
-  ) {
-    productGroupId.setValue(undefined);
-  }
+  if (groupId) productGroupId.setValue(groupId);
 }
 
 watch(

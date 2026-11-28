@@ -200,6 +200,12 @@
           @form-submit="handleDialogClose"
         ></ColorCreateForm>
       </template>
+      <template v-else-if="dialog.content === DialogContent.CreateProductGroup">
+        <ProductGroupCreateForm
+          :product-group-id="null"
+          @form-submit="handleDialogClose"
+        ></ProductGroupCreateForm>
+      </template>
       <template v-else-if="dialog.content === DialogContent.CreateMaterial">
         <MaterialCreateForm
           :material-id="null"
@@ -247,6 +253,7 @@ import {
   mdiClipboardListOutline,
   mdiCogs,
   mdiContentCut,
+  mdiShoeFormal,
   mdiFactory,
   mdiFileCabinet,
   mdiHome,
@@ -301,6 +308,7 @@ enum DialogContent {
   CreateInventory = 'CREATE_INVENTORY',
   CreateColor = 'CREATE_COLOR',
   CreateMaterial = 'CREATE_MATERIAL',
+  CreateProductGroup = 'CREATE_PRODUCT_GROUP',
   CreatePart = 'CREATE_PART',
   UploadProducts = 'UPLOAD_PRODUCTS',
   UploadInvProducts = 'UPLOAD_INV_PRODUCTS',
@@ -316,6 +324,7 @@ const createRouteToContent: Record<string, DialogContent> = {
   'setting-inventories': DialogContent.CreateInventory,
   'setting-colors': DialogContent.CreateColor,
   'setting-materials': DialogContent.CreateMaterial,
+  'setting-product-groups': DialogContent.CreateProductGroup,
   'setting-parts': DialogContent.CreatePart,
 };
 
@@ -344,6 +353,8 @@ const dialogTitle = computed(() => {
       return t('page.color_create');
     case DialogContent.CreateMaterial:
       return t('page.material_create');
+    case DialogContent.CreateProductGroup:
+      return t('page.product_group_create');
     case DialogContent.CreatePart:
       return t('page.part_create');
     case DialogContent.UploadProducts:
@@ -425,6 +436,10 @@ const createBtns = [
   },
   {
     routeName: 'setting-colors',
+    clearances: [Role.Superuser, Role.Finance, Role.Planner],
+  },
+  {
+    routeName: 'setting-product-groups',
     clearances: [Role.Superuser, Role.Finance, Role.Planner],
   },
   {
@@ -547,9 +562,9 @@ const navItems = computed(() => {
           clearances: [Role.Superuser, Role.Finance, Role.Planner, Role.Field],
         },
         {
-          title: t('nav.setting_colors'),
-          route: localePath('/setting/colors'),
-          icon: mdiPalette,
+          title: t('nav.setting_product_groups'),
+          route: localePath('/setting/product-groups'),
+          icon: mdiShoeFormal,
           clearances: [Role.Superuser, Role.Finance, Role.Planner],
         },
         {
@@ -562,6 +577,12 @@ const navItems = computed(() => {
           title: t('nav.setting_parts'),
           route: localePath('/setting/parts'),
           icon: mdiPuzzleOutline,
+          clearances: [Role.Superuser, Role.Finance, Role.Planner],
+        },
+        {
+          title: t('nav.setting_colors'),
+          route: localePath('/setting/colors'),
+          icon: mdiPalette,
           clearances: [Role.Superuser, Role.Finance, Role.Planner],
         },
         {

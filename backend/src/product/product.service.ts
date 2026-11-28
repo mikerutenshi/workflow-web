@@ -18,6 +18,7 @@ const PRODUCT_DETAIL_INCLUDE = {
   productGroup: {
     include: {
       productCategory: true,
+      _count: { select: { bomLines: true } },
     },
   },
   productColors: {
@@ -39,9 +40,15 @@ type ProductWithDetail = Prisma.ProductGetPayload<{
 }>;
 
 function toProductDetailDto(product: ProductWithDetail): ProductDetailDto {
-  const { productMaterials, ...rest } = product;
+  const { productMaterials, productGroup, ...rest } = product;
+  const { _count, ...group } = productGroup;
   return {
     ...rest,
+    productGroup: group,
+    // A choice can only exist for a line of the shoe's own group (composite
+    // FK), so filled never exceeds required.
+    materialsRequired: _count.bomLines,
+    materialsFilled: productMaterials.length,
     materials: productMaterials.map((choice) => ({
       ...choice,
       material: toMaterialDto(choice.material),

@@ -28,6 +28,7 @@ import * as path from 'path';
 import {
   DOS_BOM_FORMAT,
   DOS_BOM_VERSION,
+  REPEATABLE_PARTS,
   DosBomFile,
   DosLine,
   DosMaterial,
@@ -325,7 +326,7 @@ interface Entry {
   name: string; // display name (after size-family merge)
   unit: DosUnit;
   perPair: boolean;
-  perSize: boolean;
+  isPerSize: boolean;
   group: Group;
   parts: string[];
 }
@@ -373,10 +374,10 @@ function toEntry(m: OldMaterial, source: string): Entry {
   }
   const family = sizeFamily(m.name);
   let name = niceName(m.name);
-  let perSize = false;
+  let isPerSize = false;
   if (family) {
     name = niceName(family.base);
-    perSize = true;
+    isPerSize = true;
     unit = 'PAIR';
     const list = sizeMerges.get(name) ?? [];
     list.push(`${m.code} ${family.size}`);
@@ -388,7 +389,7 @@ function toEntry(m: OldMaterial, source: string): Entry {
     name,
     unit,
     perPair,
-    perSize,
+    isPerSize,
     group: c.group,
     parts: c.parts,
   };
@@ -408,7 +409,7 @@ for (const r of readDbf('BAHANSOL')) {
     name: niceName(r.NAMA_SOL || r.KODE_SOL),
     unit: 'PAIR',
     perPair: false,
-    perSize: true,
+    isPerSize: true,
     group: 'other',
     parts: [part],
   });
@@ -427,7 +428,7 @@ for (const r of standars) {
       name: `Last ${code}`,
       unit: 'PAIR',
       perPair: false,
-      perSize: true,
+      isPerSize: true,
       group: 'other',
       parts: ['Shoe Last'],
     });
@@ -539,7 +540,7 @@ const materials = new Map<string, DosMaterial>();
     const groups: Entry[][] = [];
     for (const e of list) {
       const g = groups.find(
-        (x) => x[0].unit === e.unit && x[0].perSize === e.perSize,
+        (x) => x[0].unit === e.unit && x[0].isPerSize === e.isPerSize,
       );
       if (g) g.push(e);
       else groups.push([e]);
@@ -549,7 +550,7 @@ const materials = new Map<string, DosMaterial>();
       const m: DosMaterial = {
         name,
         unit: g[0].unit,
-        perSize: g[0].perSize,
+        isPerSize: g[0].isPerSize,
         parts: [],
         oldCodes: [],
       };
@@ -627,6 +628,57 @@ for (const r of readDbf('BARANG')) {
     lines,
   });
 }
+// One line per non-repeatable part. The old data repeats some (STANDARS has
+// double rows for 142 products, a sole may sit in both STANDAR and STANDARS,
+// and FULLSOCK sizes were separate lines). Identical lines merge; when they
+// differ, keep the material the model's other colorways use most (ties: the
+// first line) and report the dropped ones.
+let singleMerged = 0;
+{
+  const usage = new Map<string, Map<string, number>>(); // model|part → material → products
+  for (const p of products) {
+    const seen = new Set<string>();
+    for (const [part, material] of p.lines) {
+      if (REPEATABLE_PARTS.has(part)) continue;
+      if (seen.has(`${part}|${material}`)) continue; // count each product once
+      seen.add(`${part}|${material}`);
+      const key = `${p.model}|${part}`;
+      const counts = usage.get(key) ?? new Map<string, number>();
+      counts.set(material, (counts.get(material) ?? 0) + 1);
+      usage.set(key, counts);
+    }
+  }
+  for (const p of products) {
+    const byPart = new Map<string, DosLine[]>();
+    for (const line of p.lines)
+      byPart.set(line[0], [...(byPart.get(line[0]) ?? []), line]);
+    const kept: DosLine[] = [];
+    for (const [part, lines] of byPart) {
+      if (REPEATABLE_PARTS.has(part) || lines.length === 1) {
+        kept.push(...lines);
+        continue;
+      }
+      singleMerged++;
+      const counts = usage.get(`${p.model}|${part}`)!;
+      const best = lines.reduce((a, b) =>
+        (counts.get(b[1]) ?? 0) > (counts.get(a[1]) ?? 0) ? b : a,
+      );
+      kept.push(best);
+      const dropped = [...new Set(lines.map((l) => l[1]))].filter(
+        (m) => m !== best[1],
+      );
+      if (dropped.length)
+        issue(
+          'single-line-alternatives',
+          p.oldCode,
+          `${p.name} ${part}`,
+          `kept ${best[1]}; dropped ${dropped.join(', ')}`,
+        );
+    }
+    p.lines = kept;
+  }
+}
+
 if (unparsedNames) {
   issue(
     'product-name-unparsed',
@@ -676,13 +728,14 @@ for (const p of products)
     partCount.set(part, (partCount.get(part) ?? 0) + 1);
 console.log(`
 DOS extract → ${outFile} (${(text.length / 1048576).toFixed(1)} MB)
-  Materials ............. ${file.materials.length} (${file.materials.filter((m) => m.perSize).length} per size)
+  Materials ............. ${file.materials.length} (${file.materials.filter((m) => m.isPerSize).length} per size)
   Old products with BOM . ${products.length}
   BOM lines ............. ${[...partCount.values()].reduce((a, b) => a + b, 0)} (${zeroQty} zero-qty skipped, ${[...missingCodes.values()].reduce((a, b) => a + b, 0)} missing material)
   Lines by part ......... ${[...partCount.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([p, n]) => `${p} ${n}`)
     .join(', ')}
+  Single-line merges .... ${singleMerged} (product, part) with 2+ lines collapsed to one
   Report (${issues.length} rows) .. ${reportFile}
 ${[...kinds.entries()]
   .sort()

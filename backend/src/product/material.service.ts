@@ -23,7 +23,7 @@ export function toMaterialDto(material: MaterialWithParts): Material {
 
 // Per-size materials are counted in pairs of a size (stock and usage later).
 function assertPerSizeUnit(data: MaterialCreateDto): void {
-  if (data.perSize && data.unit !== MaterialUnit.PAIR) {
+  if (data.isPerSize && data.unit !== MaterialUnit.PAIR) {
     throw new Error('A material bought per shoe size must use the pair unit.');
   }
 }

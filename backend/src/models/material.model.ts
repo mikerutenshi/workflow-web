@@ -17,7 +17,7 @@ export class Material {
   pricePerUnit: number | null;
   // Bought, stocked and used per shoe size (outsole, heel, last); always PAIR.
   @Field()
-  perSize: boolean;
+  isPerSize: boolean;
   // Parts it is used for; filters the material dropdowns.
   @Field(() => [Part])
   parts: Part[];

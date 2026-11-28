@@ -199,6 +199,10 @@ async function main() {
   for (const m of file.materials) m.parts.forEach((x) => partNames.add(x));
   for (const p of file.products) p.lines.forEach(([x]) => partNames.add(x));
   const partOrder = new Map(parts.map((p) => [p.name, p.order]));
+  // A non-repeatable part gets one line per group, whatever the old data says.
+  const repeatable = new Set(
+    parts.filter((p) => p.isRepeatable).map((p) => p.name),
+  );
   for (const name of partNames) partId(name);
 
   const groups = await prisma.productGroup.findMany({
@@ -272,7 +276,16 @@ async function main() {
       const lists = perColorway
         .map((m) => m.get(part) ?? [])
         .filter((l) => l.length > 0);
-      const count = Math.max(0, ...lists.map((l) => l.length));
+      const most = Math.max(0, ...lists.map((l) => l.length));
+      const count = repeatable.has(part) ? most : Math.min(most, 1);
+      if (most > count) {
+        issue(
+          'single-line-capped',
+          models.join(' '),
+          `${g.skuNumeric} ${part}`,
+          `a colorway has ${most} lines of this non-repeatable part; kept one`,
+        );
+      }
       const units: MaterialUnit[] = [];
       for (let i = 0; i < count; i++) {
         const values = lists
@@ -402,7 +415,7 @@ async function main() {
   }
   console.log(`
 DOS ingest ${apply ? '(APPLY)' : '(dry run, nothing written)'} from ${path.basename(inputFile!)} (extracted ${file.extractedAt})
-  Materials .................... ${file.materials.length} (${file.materials.filter((m) => m.perSize).length} per size)
+  Materials .................... ${file.materials.length} (${file.materials.filter((m) => m.isPerSize).length} per size)
   Product groups filled ........ ${groupsFilled} of ${groups.length} (${conflicts} usage conflicts resolved by majority)
   BOM lines .................... ${bomLines.length}: ${[
     ...linesPerPart.entries(),
@@ -432,7 +445,7 @@ ${[...kinds.entries()]
         data: file.materials.map((m) => ({
           name: m.name,
           unit: m.unit as MaterialUnit,
-          perSize: m.perSize,
+          isPerSize: m.isPerSize,
           pricePerUnit: null,
         })),
       });

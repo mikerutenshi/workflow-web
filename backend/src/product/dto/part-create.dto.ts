@@ -1,5 +1,12 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 @InputType()
 export class PartCreateDto {
@@ -15,4 +22,10 @@ export class PartCreateDto {
   @IsInt()
   @Min(1)
   order?: number | null;
+
+  // A shoe group may list the part more than once (Upper Combination #1, #2).
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  isRepeatable?: boolean | null;
 }

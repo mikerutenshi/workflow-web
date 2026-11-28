@@ -31,7 +31,8 @@
     "setting_users": "Users",
     "inventory_adjustments": "Stock Adjustments",
     "setting_parts": "Parts",
-    "setting_materials": "Materials"
+    "setting_materials": "Materials",
+    "setting_product_groups": "Shoe Groups"
   },
   "page": {
     "artisan_create": "Create a New Artisan",
@@ -112,7 +113,6 @@
     "upload": "Upload",
     "update": "Update",
     "edit_product": "Edit Shoe",
-    "edit_product_group": "Edit Shoe Group",
     "edit_product_category": "Edit Shoe Category",
     "change_status": "Change Status",
     "delete": "Delete",
@@ -134,7 +134,8 @@
     "select_all": "All",
     "clear": "None",
     "setting-materials": "New Material",
-    "add_bom_line": "Add Line"
+    "add_bom_line": "Add Line",
+    "setting-product-groups": "New Shoe Group"
   },
   "label": {
     "id": "ID",
@@ -269,7 +270,12 @@
     "quantity_per_pair": "Per Pair",
     "per_shoe_size": "Per shoe size",
     "per_shoe_size_hint": "Bought and used per shoe size (outsoles, heels, lasts)",
-    "per_size_uses_pairs": "Per-size materials are counted in pairs"
+    "per_size_uses_pairs": "Per-size materials are counted in pairs",
+    "bom_lines": "BOM Lines",
+    "no_bom": "No BOM",
+    "materials_filled": "{filled} of {required} materials chosen",
+    "repeatable": "Repeatable",
+    "repeatable_hint": "A shoe group can list this part more than once (e.g. Upper Combination #1, #2)"
   },
   "card": {
     "fill_quantities": "Enter Shoe Quantity",

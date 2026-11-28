@@ -25,6 +25,17 @@
         control-variant="split"
         clearable
       />
+
+      <v-switch
+        id="part-repeatable"
+        v-model="isRepeatable.value.value"
+        :label="$t('label.repeatable')"
+        :hint="$t('label.repeatable_hint')"
+        :error-messages="isRepeatable.errorMessage.value"
+        persistent-hint
+        color="primary"
+        class="mt-2"
+      />
     </v-card-text>
 
     <v-card-actions>
@@ -66,10 +77,11 @@ const partId = props.partId || (route.params.id as string | undefined);
 const validationSchema = toTypedSchema(PartSchema);
 const { handleSubmit, setValues } = useForm({
   validationSchema,
-  initialValues: { order: null },
+  initialValues: { order: null, isRepeatable: false },
 });
 const name = useField<string>('name');
 const order = useField<number | null>('order');
+const isRepeatable = useField<boolean>('isRepeatable');
 
 // Part names show up in the product group BOM and product forms.
 const refetchTags = [
@@ -126,6 +138,7 @@ if (partId) {
       setValues({
         name: part.name,
         order: part.order,
+        isRepeatable: part.isRepeatable,
       });
     },
   });

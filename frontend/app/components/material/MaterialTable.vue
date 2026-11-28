@@ -51,7 +51,7 @@
 
         <template v-slot:item.unit="{ item }">
           {{ $t(`material_unit.${item.unit}`) }}
-          <v-chip v-if="item.perSize" size="x-small" class="ml-1" variant="tonal">
+          <v-chip v-if="item.isPerSize" size="x-small" class="ml-1" variant="tonal">
             {{ $t('label.per_shoe_size') }}
           </v-chip>
         </template>

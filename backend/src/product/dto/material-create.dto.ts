@@ -36,7 +36,7 @@ export class MaterialCreateDto {
   // Bought and used per shoe size; requires the PAIR unit (checked in the service).
   @Field()
   @IsBoolean()
-  perSize: boolean;
+  isPerSize: boolean;
 
   // Parts it is used for (at least one). Replaces the whole list on update.
   @Field(() => [ID])

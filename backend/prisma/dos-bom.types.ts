@@ -11,7 +11,23 @@
 
 export const DOS_BOM_FORMAT = 'workflow-dos-bom';
 // v3: one material list (all kinds) and generic BOM lines.
-export const DOS_BOM_VERSION = 3;
+// v4: perSize → isPerSize; one line per non-repeatable part per product.
+export const DOS_BOM_VERSION = 4;
+
+// Parts a shoe group may list more than once (Part.isRepeatable, as seeded in
+// the add_materials migration). Every other part gets one line per product.
+export const REPEATABLE_PARTS = new Set([
+  'Upper Combination',
+  'Lining',
+  'Padding',
+  'Buckle', // right + left (KN / KR) are separate materials
+  'Label',
+  'Logo',
+  'Shoe Box', // e.g. a carton slip next to the box
+  'Accessory',
+  'Thread',
+  'Packing',
+]);
 
 export const DOS_UNITS = [
   'CM2',
@@ -38,7 +54,7 @@ export interface DosMaterial {
   name: string;
   unit: DosUnit;
   /** Bought and used per shoe size (soles, heels, lasts, sized sock liners). */
-  perSize: boolean;
+  isPerSize: boolean;
   /** Part names it is used for, e.g. ["Upper Primary", "Upper Combination"]. */
   parts: string[];
   /** Codes (and, for merged size families, names) in the old program. */
@@ -96,7 +112,7 @@ export function validateDosBom(data: unknown): DosBomFile {
       fail(`material "${m.name}" has unit "${m.unit}"`);
     if (!Array.isArray(m.parts) || m.parts.length === 0)
       fail(`material "${m.name}" lists no parts`);
-    if (m.perSize && m.unit !== 'PAIR')
+    if (m.isPerSize && m.unit !== 'PAIR')
       fail(`per-size material "${m.name}" must use PAIR`);
     materials.set(m.name, m);
   }

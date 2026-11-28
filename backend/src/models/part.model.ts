@@ -8,4 +8,7 @@ export class Part {
   name: string;
   @Field(() => Int)
   order: number;
+  // May a shoe group list this part more than once? Otherwise one line.
+  @Field()
+  isRepeatable: boolean;
 }

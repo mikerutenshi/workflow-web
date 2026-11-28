@@ -7,7 +7,7 @@ CREATE TABLE "Material" (
     "name" TEXT NOT NULL,
     "unit" "MaterialUnit" NOT NULL,
     "pricePerUnit" INTEGER,
-    "perSize" BOOLEAN NOT NULL DEFAULT false,
+    "isPerSize" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "Material_pkey" PRIMARY KEY ("id")
 );
@@ -25,6 +25,7 @@ CREATE TABLE "Part" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "order" INTEGER NOT NULL DEFAULT 0,
+    "isRepeatable" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "Part_pkey" PRIMARY KEY ("id")
 );
@@ -88,29 +89,30 @@ ALTER TABLE "MaterialToProduct" ADD CONSTRAINT "MaterialToProduct_productGroupId
 ALTER TABLE "MaterialToProduct" ADD CONSTRAINT "MaterialToProduct_materialId_fkey" FOREIGN KEY ("materialId") REFERENCES "Material"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Seed default parts (hand-written; editable later in Settings → Parts).
-INSERT INTO "Part" ("name", "order") VALUES
-    ('Upper Primary', 1),
-    ('Upper Combination', 2),
-    ('Lining', 3),
-    ('Padding', 4),
-    ('Heel Counter', 5),
-    ('Toe Puff', 6),
-    ('Sock Liner', 7),
-    ('Insole Board', 8),
-    ('Outsole', 9),
-    ('Heel', 10),
-    ('Shoe Last', 11),
-    ('Shank', 12),
-    ('Eyelets', 13),
-    ('Hook', 14),
-    ('Buckle', 15),
-    ('Laces', 16),
-    ('Elastic', 17),
-    ('Velcro', 18),
-    ('Zipper', 19),
-    ('Label', 20),
-    ('Logo', 21),
-    ('Shoe Box', 22),
-    ('Thread', 23),
-    ('Packing', 24),
-    ('Accessory', 25);
+-- isRepeatable: a shoe group may list the part more than once.
+INSERT INTO "Part" ("name", "order", "isRepeatable") VALUES
+    ('Upper Primary', 1, false),
+    ('Upper Combination', 2, true),
+    ('Lining', 3, true),
+    ('Padding', 4, true),
+    ('Heel Counter', 5, false),
+    ('Toe Puff', 6, false),
+    ('Sock Liner', 7, false),
+    ('Insole Board', 8, false),
+    ('Outsole', 9, false),
+    ('Heel', 10, false),
+    ('Shoe Last', 11, false),
+    ('Shank', 12, false),
+    ('Eyelets', 13, false),
+    ('Hook', 14, false),
+    ('Buckle', 15, true),
+    ('Laces', 16, false),
+    ('Elastic', 17, false),
+    ('Velcro', 18, false),
+    ('Zipper', 19, false),
+    ('Label', 20, true),
+    ('Logo', 21, true),
+    ('Shoe Box', 22, true),
+    ('Thread', 23, true),
+    ('Packing', 24, true),
+    ('Accessory', 25, true);

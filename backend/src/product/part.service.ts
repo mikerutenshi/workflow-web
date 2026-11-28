@@ -4,6 +4,28 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { PartCreateDto } from './dto/part-create.dto';
 
+// Turning "repeatable" off is refused while groups still list the part twice.
+async function assertNotRepeated(
+  tx: Prisma.TransactionClient,
+  partId: number,
+): Promise<void> {
+  const rows = await tx.partToProductGroup.groupBy({
+    by: ['productGroupId'],
+    where: { partId },
+    _count: { _all: true },
+  });
+  const groups = rows.filter((r) => r._count._all > 1).length;
+  if (groups) {
+    const part = await tx.part.findUniqueOrThrow({
+      where: { id: partId },
+      select: { name: true },
+    });
+    throw new Error(
+      `${groups} shoe group(s) already have more than one ${part.name} line; remove the extra lines first.`,
+    );
+  }
+}
+
 @Injectable()
 export class PartService {
   constructor(private prisma: PrismaService) {}
@@ -43,7 +65,11 @@ export class PartService {
     return this.prisma.$transaction(async (tx) => {
       // Start past the end; placePart moves it to the requested position.
       const created = await tx.part.create({
-        data: { name: data.name, order: 2147483647 },
+        data: {
+          name: data.name,
+          isRepeatable: data.isRepeatable ?? false,
+          order: 2147483647,
+        },
       });
       await this.placePart(tx, created.id, data.order);
       return tx.part.findUniqueOrThrow({ where: { id: created.id } });
@@ -64,7 +90,14 @@ export class PartService {
 
   updatePart(id: number, data: PartCreateDto): Promise<Part> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.part.update({ where: { id }, data: { name: data.name } });
+      if (data.isRepeatable === false) await assertNotRepeated(tx, id);
+      await tx.part.update({
+        where: { id },
+        data: {
+          name: data.name,
+          ...(data.isRepeatable != null && { isRepeatable: data.isRepeatable }),
+        },
+      });
       await this.placePart(tx, id, data.order);
       return tx.part.findUniqueOrThrow({ where: { id } });
     });

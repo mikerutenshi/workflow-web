@@ -47,6 +47,27 @@ function assertUniqueLines(lines: PartToProductGroupInputDto[]): void {
   }
 }
 
+// A part that isn't repeatable may appear on one line only (one outsole per
+// pair). Checked against the parts' current flags, inside the transaction.
+async function assertRepeatableParts(
+  tx: Prisma.TransactionClient,
+  lines: PartToProductGroupInputDto[],
+): Promise<void> {
+  const counts = new Map<number, number>();
+  for (const line of lines) {
+    counts.set(line.partId, (counts.get(line.partId) ?? 0) + 1);
+  }
+  const repeated = [...counts].filter(([, n]) => n > 1).map(([id]) => id);
+  if (!repeated.length) return;
+  const single = await tx.part.findFirst({
+    where: { id: { in: repeated }, isRepeatable: false },
+    select: { name: true },
+  });
+  if (single) {
+    throw new Error(`A shoe group can have only one ${single.name} line.`);
+  }
+}
+
 @Injectable()
 export class ProductGroupService {
   constructor(
@@ -61,22 +82,25 @@ export class ProductGroupService {
     const lines = data.bomLines ?? [];
     assertUniqueLines(lines);
 
-    return this.prisma.productGroup.create({
-      data: {
-        skuNumeric: data.skuNumeric,
-        productCategoryId: data.productCategoryId,
-        name: data.name,
-        msrp: data.msrp,
-        createdBy: user.id,
-        bomLines: {
-          create: lines.map((line) => ({
-            partId: line.partId,
-            order: line.order,
-            quantity: line.quantity,
-            unit: line.unit,
-          })),
+    return this.prisma.$transaction(async (tx) => {
+      await assertRepeatableParts(tx, lines);
+      return tx.productGroup.create({
+        data: {
+          skuNumeric: data.skuNumeric,
+          productCategoryId: data.productCategoryId,
+          name: data.name,
+          msrp: data.msrp,
+          createdBy: user.id,
+          bomLines: {
+            create: lines.map((line) => ({
+              partId: line.partId,
+              order: line.order,
+              quantity: line.quantity,
+              unit: line.unit,
+            })),
+          },
         },
-      },
+      });
     });
   }
 
@@ -93,7 +117,10 @@ export class ProductGroupService {
         where: { id },
         data: { ...fields, updatedBy: user.id },
       });
-      if (bomLines) await this.syncBomLines(tx, id, bomLines);
+      if (bomLines) {
+        await assertRepeatableParts(tx, bomLines);
+        await this.syncBomLines(tx, id, bomLines);
+      }
       return group;
     });
   }

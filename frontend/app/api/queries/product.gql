@@ -14,6 +14,7 @@ fragment Part on Part {
   id
   name
   order
+  isRepeatable
 }
 
 fragment Material on Material {
@@ -21,7 +22,7 @@ fragment Material on Material {
   name
   unit
   pricePerUnit
-  perSize
+  isPerSize
   parts {
     id
     name
@@ -161,6 +162,7 @@ query getProductGroups {
     id
     skuNumeric
     name
+    msrp
     productCategory {
       ...ProductCategory
     }
@@ -206,6 +208,8 @@ query getProducts {
         ...Color
       }
     }
+    materialsFilled
+    materialsRequired
     createdAt
     updatedAt
   }

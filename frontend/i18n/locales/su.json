@@ -31,7 +31,8 @@
     "setting_users": "Pamaké",
     "inventory_adjustments": "Panyaluyuan Stok",
     "setting_parts": "Bagian",
-    "setting_materials": "Bahan"
+    "setting_materials": "Bahan",
+    "setting_product_groups": "Grup Sapatu"
   },
   "page": {
     "artisan_create": "Nyieun Pangrajin Anyar",
@@ -112,7 +113,6 @@
     "upload": "Upload",
     "update": "Robah",
     "edit_product": "Ngarobah Sapatu",
-    "edit_product_group": "Ngarobah Kelompok Sapatu",
     "edit_product_category": "Ngarobah Kategori Sapatu",
     "change_status": "Robah Status",
     "delete": "Hapus",
@@ -134,7 +134,8 @@
     "select_all": "Sadayana",
     "clear": "Kosongkeun",
     "setting-materials": "Bahan Anyar",
-    "add_bom_line": "Tambah Baris"
+    "add_bom_line": "Tambah Baris",
+    "setting-product-groups": "Grup Sapatu Anyar"
   },
   "label": {
     "id": "ID",
@@ -269,7 +270,12 @@
     "quantity_per_pair": "Per Pasang",
     "per_shoe_size": "Per ukuran sapatu",
     "per_shoe_size_hint": "Dibeuli sareng dipaké per ukuran sapatu (sol, hak, acuan)",
-    "per_size_uses_pairs": "Bahan per ukuran diitung dina pasang"
+    "per_size_uses_pairs": "Bahan per ukuran diitung dina pasang",
+    "bom_lines": "Baris Bahan",
+    "no_bom": "Teu acan aya bahan",
+    "materials_filled": "{filled} tina {required} bahan parantos dipilih",
+    "repeatable": "Tiasa diulang",
+    "repeatable_hint": "Hiji grup sapatu tiasa nganggo bagian ieu langkung ti sakali (contona Upper Combination #1, #2)"
   },
   "card": {
     "fill_quantities": "Eusian Jumlah Sapatu",

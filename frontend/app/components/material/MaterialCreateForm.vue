@@ -34,8 +34,8 @@
             :items="unitItems"
             :label="$t('label.material_unit')"
             :error-messages="unit.errorMessage.value"
-            :disabled="!!perSize.value.value"
-            :hint="perSize.value.value ? $t('label.per_size_uses_pairs') : undefined"
+            :disabled="!!isPerSize.value.value"
+            :hint="isPerSize.value.value ? $t('label.per_size_uses_pairs') : undefined"
             persistent-hint
           />
         </v-col>
@@ -43,7 +43,7 @@
 
       <v-switch
         id="material-per-size"
-        v-model="perSize.value.value"
+        v-model="isPerSize.value.value"
         :label="$t('label.per_shoe_size')"
         :hint="$t('label.per_shoe_size_hint')"
         persistent-hint
@@ -106,17 +106,17 @@ const materialId = props.materialId || (route.params.id as string | undefined);
 const validationSchema = toTypedSchema(MaterialSchema);
 const { handleSubmit, setValues } = useForm({
   validationSchema,
-  initialValues: { unit: MaterialUnit.Sqft, perSize: false },
+  initialValues: { unit: MaterialUnit.Sqft, isPerSize: false },
 });
 const name = useField<string>('name');
 const pricePerUnit = useField<number | null>('pricePerUnit');
 const unit = useField<MaterialUnit>('unit');
-const perSize = useField<boolean>('perSize');
+const isPerSize = useField<boolean>('isPerSize');
 const partIds = useField<string[]>('partIds');
 
 // A per-size material is counted in pairs of a size.
 watch(
-  () => perSize.value.value,
+  () => isPerSize.value.value,
   (on) => {
     if (on) unit.setValue(MaterialUnit.Pair);
   },
@@ -183,7 +183,7 @@ if (materialId) {
         name: material.name,
         pricePerUnit: material.pricePerUnit,
         unit: material.unit,
-        perSize: material.perSize,
+        isPerSize: material.isPerSize,
         partIds: material.parts.map((part) => part.id),
       });
     },

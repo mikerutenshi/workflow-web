@@ -103,7 +103,7 @@
               <v-select
                 :model-value="row.partId"
                 @update:model-value="(id) => setRowPart(index, id)"
-                :items="partItems"
+                :items="partItemsFor(index)"
                 item-value="id"
                 item-title="name"
                 :label="$t('label.part')"
@@ -240,6 +240,16 @@ const { data: partsData, isFetching: isFetchingParts } = useQuery({
   tags: [CACHE_PARTS],
 });
 const partItems = computed(() => partsData.value?.getParts ?? []);
+// A part that isn't repeatable is offered only to the row that has it (or to
+// any row while no row has it): one Outsole line per group.
+function partItemsFor(index: number) {
+  const usedElsewhere = new Set(
+    bomRows.value.filter((_, i) => i !== index).map((row) => row.partId),
+  );
+  return partItems.value.filter(
+    (part) => part.isRepeatable || !usedElsewhere.has(part.id),
+  );
+}
 
 const unitItems = computed(() =>
   MATERIAL_UNIT_ORDER.map((value) => ({

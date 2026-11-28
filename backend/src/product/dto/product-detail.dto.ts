@@ -1,5 +1,5 @@
 import { MaterialToProduct } from '@/models/material-to-product.model';
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { ProductDto } from './product.dto';
 
 // ProductDto plus its materials (one per BOM line of its group). Kept separate
@@ -9,4 +9,10 @@ import { ProductDto } from './product.dto';
 export class ProductDetailDto extends ProductDto {
   @Field(() => [MaterialToProduct])
   materials: MaterialToProduct[];
+
+  // BOM lines of the shoe's group, and how many of them have a material chosen.
+  @Field(() => Int)
+  materialsRequired: number;
+  @Field(() => Int)
+  materialsFilled: number;
 }

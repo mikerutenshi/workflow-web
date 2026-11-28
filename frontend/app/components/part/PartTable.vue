@@ -35,6 +35,12 @@
           <v-skeleton-loader type="table-row@10"></v-skeleton-loader>
         </template>
 
+        <template v-slot:item.isRepeatable="{ item }">
+          <v-chip v-if="item.isRepeatable" size="small" variant="tonal">
+            {{ $t('label.repeatable') }}
+          </v-chip>
+        </template>
+
         <template v-slot:item.actions="{ item }">
           <v-btn
             color="primary"
@@ -84,6 +90,7 @@ const headers: ReadOnlyHeaders = [
   ...(clearanceLevel === 0 ? [{ title: t('label.id'), key: 'id' }] : []),
   { title: t('label.display_order'), key: 'order', width: '140' },
   { title: t('label.name'), key: 'name' },
+  { title: t('label.repeatable'), key: 'isRepeatable' },
   { title: '', key: 'actions', sortable: false, align: 'end' },
 ];
 const search = ref('');

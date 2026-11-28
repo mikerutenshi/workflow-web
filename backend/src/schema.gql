@@ -445,6 +445,7 @@ type Part {
   id: ID!
   name: String!
   order: Int!
+  isRepeatable: Boolean!
 }
 
 type Material {
@@ -452,7 +453,7 @@ type Material {
   name: String!
   unit: MaterialUnit!
   pricePerUnit: Int
-  perSize: Boolean!
+  isPerSize: Boolean!
   parts: [Part!]!
 }
 
@@ -496,6 +497,8 @@ type ProductDetailDto {
   productGroup: ProductGroupWithCategory!
   productColors: [ColorToProductWithColor!]!
   materials: [MaterialToProduct!]!
+  materialsRequired: Int!
+  materialsFilled: Int!
 }
 
 type PartToProductGroup {
@@ -867,13 +870,14 @@ input MaterialCreateDto {
   name: String!
   unit: MaterialUnit!
   pricePerUnit: Int
-  perSize: Boolean!
+  isPerSize: Boolean!
   partIds: [ID!]!
 }
 
 input PartCreateDto {
   name: String!
   order: Int
+  isRepeatable: Boolean
 }
 
 input ProductCreateDto {
