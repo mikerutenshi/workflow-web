@@ -10,12 +10,9 @@ import { FileService } from '@/file/file.service';
 import { CsvUploadDto } from '@/file/dto/csv-upload.dto';
 import { ProductUploadDto } from './dto/product-upload.dto';
 import { Prisma } from '@/generated/prisma/client';
-import { CuttingMaterialToProductInputDto } from './dto/cutting-material-to-product-input.dto';
-import { SizedMaterialToProductInputDto } from './dto/sized-material-to-product-input.dto';
-import {
-  SIZED_MATERIAL_INCLUDE,
-  toSizedMaterialDto,
-} from './sized-material.service';
+import { unitDimension } from '@/utils/material-unit.util';
+import { MaterialToProductInputDto } from './dto/material-to-product-input.dto';
+import { MATERIAL_INCLUDE, toMaterialDto } from './material.service';
 
 const PRODUCT_DETAIL_INCLUDE = {
   productGroup: {
@@ -31,12 +28,8 @@ const PRODUCT_DETAIL_INCLUDE = {
       order: 'asc',
     },
   },
-  cuttingMaterials: {
-    include: { cuttingMaterial: true },
-    orderBy: [{ partId: 'asc' }, { order: 'asc' }],
-  },
-  sizedMaterials: {
-    include: { sizedMaterial: { include: SIZED_MATERIAL_INCLUDE } },
+  productMaterials: {
+    include: { material: { include: MATERIAL_INCLUDE } },
     orderBy: [{ partId: 'asc' }, { order: 'asc' }],
   },
 } satisfies Prisma.ProductInclude;
@@ -46,48 +39,15 @@ type ProductWithDetail = Prisma.ProductGetPayload<{
 }>;
 
 function toProductDetailDto(product: ProductWithDetail): ProductDetailDto {
+  const { productMaterials, ...rest } = product;
   return {
-    ...product,
-    sizedMaterials: product.sizedMaterials.map((choice) => ({
+    ...rest,
+    materials: productMaterials.map((choice) => ({
       ...choice,
-      sizedMaterial: toSizedMaterialDto(choice.sizedMaterial),
+      material: toMaterialDto(choice.material),
     })),
   };
 }
-
-interface LineKey {
-  partId: number;
-  order: number;
-}
-
-// A product may only pick materials for BOM lines of its own group. The FK
-// can't check that (it only proves the line exists in *some* group), so it's
-// checked here, and productGroupId is always taken from the product.
-function assertLinesInGroup(
-  groupLines: LineKey[],
-  lines: LineKey[],
-  kind: 'cutting' | 'sized',
-): void {
-  const valid = new Set(groupLines.map((l) => `${l.partId}:${l.order}`));
-  const seen = new Set<string>();
-
-  for (const line of lines) {
-    const key = `${line.partId}:${line.order}`;
-    if (!valid.has(key)) {
-      throw new Error(
-        `Part ${line.partId} #${line.order} is not in this product's group ${kind} bill of materials.`,
-      );
-    }
-    if (seen.has(key)) {
-      throw new Error(
-        `Part ${line.partId} #${line.order} has more than one material.`,
-      );
-    }
-    seen.add(key);
-  }
-}
-
-const LINE_KEY_SELECT = { partId: true, order: true } as const;
 
 @Injectable()
 export class ProductService {
@@ -96,41 +56,60 @@ export class ProductService {
     private fileService: FileService,
   ) {}
 
-  private async buildCuttingMaterialRows(
+  // A product may only pick materials for BOM lines of its own group (the FK
+  // only proves the line exists in *some* group), and a material must share
+  // the line's dimension (a ft² line can't take a material sold by the metre).
+  // productGroupId is always taken from the product.
+  private async buildMaterialRows(
     tx: Prisma.TransactionClient,
     productGroupId: number,
-    lines: CuttingMaterialToProductInputDto[],
+    lines: MaterialToProductInputDto[],
   ) {
-    const groupLines = await tx.cuttingPartToProductGroup.findMany({
+    const groupLines = await tx.partToProductGroup.findMany({
       where: { productGroupId },
-      select: LINE_KEY_SELECT,
+      select: {
+        partId: true,
+        order: true,
+        unit: true,
+        part: { select: { name: true } },
+      },
     });
-    assertLinesInGroup(groupLines, lines, 'cutting');
+    const materials = await tx.material.findMany({
+      where: { id: { in: lines.map((l) => l.materialId) } },
+      select: { id: true, name: true, unit: true },
+    });
+
+    const seen = new Set<string>();
+    for (const line of lines) {
+      const key = `${line.partId}:${line.order}`;
+      const groupLine = groupLines.find(
+        (g) => g.partId === line.partId && g.order === line.order,
+      );
+      if (!groupLine) {
+        throw new Error(
+          `Part ${line.partId} #${line.order} is not in this product's group bill of materials.`,
+        );
+      }
+      if (seen.has(key)) {
+        throw new Error(
+          `${groupLine.part.name} #${line.order} has more than one material.`,
+        );
+      }
+      seen.add(key);
+      const material = materials.find((m) => m.id === line.materialId);
+      if (!material) continue; // a missing id is reported by the FK
+      if (unitDimension(material.unit) !== unitDimension(groupLine.unit)) {
+        throw new Error(
+          `"${material.name}" is measured by ${unitDimension(material.unit)}, but ${groupLine.part.name} #${line.order} is measured by ${unitDimension(groupLine.unit)}.`,
+        );
+      }
+    }
 
     return lines.map((line) => ({
       productGroupId,
       partId: line.partId,
       order: line.order,
-      cuttingMaterialId: line.cuttingMaterialId,
-    }));
-  }
-
-  private async buildSizedMaterialRows(
-    tx: Prisma.TransactionClient,
-    productGroupId: number,
-    lines: SizedMaterialToProductInputDto[],
-  ) {
-    const groupLines = await tx.sizedPartToProductGroup.findMany({
-      where: { productGroupId },
-      select: LINE_KEY_SELECT,
-    });
-    assertLinesInGroup(groupLines, lines, 'sized');
-
-    return lines.map((line) => ({
-      productGroupId,
-      partId: line.partId,
-      order: line.order,
-      sizedMaterialId: line.sizedMaterialId,
+      materialId: line.materialId,
     }));
   }
 
@@ -138,15 +117,10 @@ export class ProductService {
     return this.prisma.$transaction(async (tx) => {
       let order = 1;
 
-      const cuttingMaterialRows = await this.buildCuttingMaterialRows(
+      const materialRows = await this.buildMaterialRows(
         tx,
         data.productGroupId,
-        data.cuttingMaterials ?? [],
-      );
-      const sizedMaterialRows = await this.buildSizedMaterialRows(
-        tx,
-        data.productGroupId,
-        data.sizedMaterials ?? [],
+        data.materials ?? [],
       );
 
       const product = await tx.product.create({
@@ -160,17 +134,9 @@ export class ProductService {
               order: order++,
             })),
           },
-          cuttingMaterials: { create: cuttingMaterialRows },
-          sizedMaterials: { create: sizedMaterialRows },
+          productMaterials: { create: materialRows },
         },
       });
-
-      // await tx.productGroup.update({
-      //   where: { id: data.productGroupId },
-      //   data: {
-      //     msrp: data.msrp,
-      //   },
-      // });
 
       return product;
     });
@@ -189,40 +155,23 @@ export class ProductService {
         select: { productGroupId: true },
       });
       const productGroupId = data.productGroupId ?? current.productGroupId;
-      const groupChanged = productGroupId !== current.productGroupId;
 
       // Omitted = keep current choices, unless the product moved to another
       // group: the old group's lines no longer apply, so the choices are cleared.
-      let sizedMaterials:
-        | Prisma.SizedMaterialToProductUpdateManyWithoutProductNestedInput
+      let productMaterials:
+        | Prisma.MaterialToProductUpdateManyWithoutProductNestedInput
         | undefined;
-      if (data.sizedMaterials) {
-        sizedMaterials = {
+      if (data.materials) {
+        productMaterials = {
           deleteMany: {},
-          create: await this.buildSizedMaterialRows(
+          create: await this.buildMaterialRows(
             tx,
             productGroupId,
-            data.sizedMaterials,
+            data.materials,
           ),
         };
-      } else if (groupChanged) {
-        sizedMaterials = { deleteMany: {} };
-      }
-
-      let cuttingMaterials:
-        | Prisma.CuttingMaterialToProductUpdateManyWithoutProductNestedInput
-        | undefined;
-      if (data.cuttingMaterials) {
-        cuttingMaterials = {
-          deleteMany: {},
-          create: await this.buildCuttingMaterialRows(
-            tx,
-            productGroupId,
-            data.cuttingMaterials,
-          ),
-        };
-      } else if (groupChanged) {
-        cuttingMaterials = { deleteMany: {} };
+      } else if (productGroupId !== current.productGroupId) {
+        productMaterials = { deleteMany: {} };
       }
 
       const product = await tx.product.update({
@@ -238,17 +187,9 @@ export class ProductService {
               order: order++,
             })),
           },
-          cuttingMaterials,
-          sizedMaterials,
+          productMaterials,
         },
       });
-
-      // await tx.productGroup.update({
-      //   where: { id: data.productGroupId },
-      //   data: {
-      //     msrp: data.msrp,
-      //   },
-      // });
 
       return product;
     });

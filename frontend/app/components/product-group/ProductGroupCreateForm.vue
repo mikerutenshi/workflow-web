@@ -89,12 +89,12 @@
 
       <v-card variant="outlined" class="mt-2">
         <v-card-title class="text-subtitle-1">
-          {{ $t('label.cutting_parts') }}
+          {{ $t('label.bill_of_materials') }}
         </v-card-title>
-        <v-card-subtitle>{{ $t('label.cutting_parts_hint') }}</v-card-subtitle>
+        <v-card-subtitle>{{ $t('label.bill_of_materials_hint') }}</v-card-subtitle>
         <v-card-text>
           <v-row
-            v-for="(row, index) in cuttingRows"
+            v-for="(row, index) in bomRows"
             :key="row.key"
             dense
             align="start"
@@ -102,31 +102,31 @@
             <v-col cols="12" sm="5">
               <v-select
                 :model-value="row.partId"
-                @update:model-value="(id) => setRowPart(cuttingRows, index, id)"
-                :items="cuttingPartItems"
+                @update:model-value="(id) => setRowPart(index, id)"
+                :items="partItems"
                 item-value="id"
                 item-title="name"
                 :label="$t('label.part')"
                 :loading="isFetchingParts"
-                :suffix="rowSuffix(row, cuttingRows)"
-                :error-messages="rowError('cuttingParts', index, 'partId')"
+                :suffix="rowSuffix(row)"
+                :error-messages="rowError(index, 'partId')"
                 hide-details="auto"
               />
             </v-col>
             <v-col cols="6" sm="3">
               <v-text-field
-                v-model="row.usage"
+                v-model="row.quantity"
                 inputmode="decimal"
-                :label="$t('label.usage_per_pair')"
-                :error-messages="rowError('cuttingParts', index, 'usage')"
+                :label="$t('label.quantity_per_pair')"
+                :error-messages="rowError(index, 'quantity')"
                 hide-details="auto"
               />
             </v-col>
             <v-col cols="4" sm="3">
               <v-select
-                v-model="row.usageUnit"
-                :items="areaUnitItems"
-                :label="$t('label.area_unit')"
+                v-model="row.unit"
+                :items="unitItems"
+                :label="$t('label.material_unit')"
                 hide-details="auto"
               />
             </v-col>
@@ -136,7 +136,7 @@
                 :aria-label="$t('btn.delete')"
                 variant="text"
                 color="error"
-                @click="cuttingRows.splice(index, 1)"
+                @click="bomRows.splice(index, 1)"
               ></v-btn>
             </v-col>
           </v-row>
@@ -145,64 +145,8 @@
             color="primary"
             variant="tonal"
             class="mt-2"
-            @click="addCuttingRow"
-            >{{ $t('btn.add_cutting_part') }}</v-btn
-          >
-        </v-card-text>
-      </v-card>
-
-      <v-card variant="outlined" class="mt-4">
-        <v-card-title class="text-subtitle-1">
-          {{ $t('label.sized_parts') }}
-        </v-card-title>
-        <v-card-subtitle>{{ $t('label.sized_parts_hint') }}</v-card-subtitle>
-        <v-card-text>
-          <v-row
-            v-for="(row, index) in sizedRows"
-            :key="row.key"
-            dense
-            align="start"
-          >
-            <v-col cols="10" sm="11">
-              <v-select
-                :model-value="row.partId"
-                @update:model-value="(id) => setRowPart(sizedRows, index, id)"
-                :items="sizedPartItems"
-                item-value="id"
-                item-title="name"
-                :label="$t('label.part')"
-                :loading="isFetchingParts"
-                :suffix="rowSuffix(row, sizedRows)"
-                :error-messages="rowError('sizedParts', index, 'partId')"
-                hide-details="auto"
-              />
-            </v-col>
-            <v-col cols="2" sm="1" class="d-flex justify-end">
-              <v-btn
-                :icon="mdiClose"
-                :aria-label="$t('btn.delete')"
-                variant="text"
-                color="error"
-                @click="sizedRows.splice(index, 1)"
-              ></v-btn>
-            </v-col>
-          </v-row>
-          <v-alert
-            v-if="partInBoth"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mt-2"
-          >
-            {{ $t('error.part_in_both_bom', { part: partInBoth }) }}
-          </v-alert>
-          <v-btn
-            :prepend-icon="mdiPlus"
-            color="primary"
-            variant="tonal"
-            class="mt-2"
-            @click="addSizedRow"
-            >{{ $t('btn.add_sized_part') }}</v-btn
+            @click="addRow"
+            >{{ $t('btn.add_bom_line') }}</v-btn
           >
         </v-card-text>
       </v-card>
@@ -245,13 +189,13 @@ import { mdiClose, mdiPencil, mdiPlus } from '@mdi/js';
 import { useMutation, useQuery } from 'villus';
 import { useRoute } from 'vue-router';
 import {
-  AreaUnit,
   CreateProductGroupDocument,
   DeleteProductGroupDocument,
+  GetMaterialsDocument,
   GetPartsDocument,
+  MaterialUnit,
   GetProductCategoriesDocument,
   GetProductGroupDocument,
-  PartKind,
   UpdateProductGroupDocument,
 } from '~/api/generated/types';
 import { ProductGroupSchema } from '~/validation/schema';
@@ -285,117 +229,104 @@ interface BomRow {
   key: number;
   partId: string | null;
   order: number;
-}
-interface CuttingRow extends BomRow {
-  usage: string;
-  usageUnit: AreaUnit;
+  quantity: string;
+  unit: MaterialUnit;
 }
 let nextRowKey = 0;
-const cuttingRows = ref<CuttingRow[]>([]);
-const sizedRows = ref<BomRow[]>([]);
+const bomRows = ref<BomRow[]>([]);
 
 const { data: partsData, isFetching: isFetchingParts } = useQuery({
   query: GetPartsDocument,
   tags: [CACHE_PARTS],
 });
-// Each section offers parts defaulting to its kind (or to either kind).
-const cuttingPartItems = computed(() =>
-  partsForKind(
-    partsData.value?.getParts,
-    PartKind.Cutting,
-    cuttingRows.value.map((row) => row.partId),
-  ),
-);
-const sizedPartItems = computed(() =>
-  partsForKind(
-    partsData.value?.getParts,
-    PartKind.Sized,
-    sizedRows.value.map((row) => row.partId),
-  ),
-);
+const partItems = computed(() => partsData.value?.getParts ?? []);
 
-// A part can't be both cut and bought per size in one model (the server
-// rejects it too); warn early with the part's name.
-const partInBoth = computed(() => {
-  const cutIds = new Set(cuttingRows.value.map((row) => row.partId));
-  const clash = sizedRows.value.find(
-    (row) => row.partId && cutIds.has(row.partId),
-  );
-  return clash
-    ? partsData.value?.getParts.find((p) => p.id === clash.partId)?.name
-    : undefined;
-});
-
-const areaUnitItems = computed(() =>
-  Object.values(AreaUnit).map((unit) => ({
-    value: unit,
-    title: t(`area_unit.${unit}`),
+const unitItems = computed(() =>
+  MATERIAL_UNIT_ORDER.map((value) => ({
+    value,
+    title: t(`material_unit.${value}`),
   })),
 );
 
-function addCuttingRow() {
-  const last = cuttingRows.value[cuttingRows.value.length - 1];
-  cuttingRows.value.push({
+// Picking a part suggests the unit most of its materials are sold in
+// (Outsole → pair, Velcro → cm, Eyelets → pcs); a pair line starts at 1.
+const { data: materialsData } = useQuery({
+  query: GetMaterialsDocument,
+  tags: [CACHE_MATERIALS],
+});
+function usualUnit(partId: string): MaterialUnit | undefined {
+  const counts = new Map<MaterialUnit, number>();
+  for (const m of materialsData.value?.getMaterials ?? []) {
+    if (m.parts.some((part) => part.id === partId)) {
+      counts.set(m.unit, (counts.get(m.unit) ?? 0) + 1);
+    }
+  }
+  let best: MaterialUnit | undefined;
+  for (const [unit, n] of counts) {
+    if (!best || n > (counts.get(best) ?? 0)) best = unit;
+  }
+  return best;
+}
+function applyPartDefaults(row: BomRow) {
+  const unit = row.partId ? usualUnit(row.partId) : undefined;
+  if (!unit) return;
+  row.unit = unit;
+  if (unit === MaterialUnit.Pair && !row.quantity) row.quantity = '1';
+}
+
+// A new row starts with the area unit used last (most lines are cut).
+function lastAreaUnit(): MaterialUnit {
+  const row = [...bomRows.value]
+    .reverse()
+    .find((r) => unitDimension(r.unit) === 'area');
+  return row?.unit ?? MaterialUnit.Sqft;
+}
+
+function addRow() {
+  bomRows.value.push({
     key: nextRowKey++,
     partId: null,
     order: 1,
-    usage: '',
-    usageUnit: last?.usageUnit ?? AreaUnit.Cm2,
+    quantity: '',
+    unit: lastAreaUnit(),
   });
 }
 
-function addSizedRow() {
-  sizedRows.value.push({ key: nextRowKey++, partId: null, order: 1 });
-}
-
-function setRowPart(rows: BomRow[], index: number, partId: string | null) {
-  const row = rows[index];
+function setRowPart(index: number, partId: string | null) {
+  const row = bomRows.value[index];
   if (!row || row.partId === partId) return;
   row.partId = partId;
   row.order = partId
     ? nextBomLineOrder(
         partId,
-        rows.filter((_, i) => i !== index),
+        bomRows.value.filter((_, i) => i !== index),
       )
     : 1;
+  applyPartDefaults(row);
 }
 
-function rowSuffix(row: BomRow, rows: BomRow[]): string | undefined {
+function rowSuffix(row: BomRow): string | undefined {
   if (!row.partId) return undefined;
-  const label = bomLineLabel('', row, rows);
+  const label = bomLineLabel('', row, bomRows.value);
   return label ? label.trim() : undefined;
 }
 
-function rowError(
-  list: 'cuttingParts' | 'sizedParts',
-  index: number,
-  field: string,
-): string | undefined {
+function rowError(index: number, field: string): string | undefined {
   const all = errors.value as Record<string, string | undefined>;
-  return all[`${list}[${index}].${field}`] ?? all[`${list}.${index}.${field}`];
+  return all[`bomLines[${index}].${field}`] ?? all[`bomLines.${index}.${field}`];
 }
 
 watch(
-  cuttingRows,
+  bomRows,
   (rows) => {
     setFieldValue(
-      'cuttingParts',
+      'bomLines',
       rows.map((row) => ({
         partId: row.partId ?? '',
         order: row.order,
-        usage: row.usage,
-        usageUnit: row.usageUnit,
+        quantity: row.quantity,
+        unit: row.unit,
       })),
-    );
-  },
-  { deep: true, immediate: true },
-);
-watch(
-  sizedRows,
-  (rows) => {
-    setFieldValue(
-      'sizedParts',
-      rows.map((row) => ({ partId: row.partId ?? '', order: row.order })),
     );
   },
   { deep: true, immediate: true },
@@ -475,17 +406,12 @@ if (productGroupId) {
         productCategoryId: pg.productCategory.id,
         msrp: pg.msrp,
       });
-      cuttingRows.value = pg.cuttingParts.map((line) => ({
+      bomRows.value = pg.bomLines.map((line) => ({
         key: nextRowKey++,
         partId: line.partId,
         order: line.order,
-        usage: line.usage,
-        usageUnit: line.usageUnit,
-      }));
-      sizedRows.value = pg.sizedParts.map((line) => ({
-        key: nextRowKey++,
-        partId: line.partId,
-        order: line.order,
+        quantity: line.quantity,
+        unit: line.unit,
       }));
     },
     onError(err) {

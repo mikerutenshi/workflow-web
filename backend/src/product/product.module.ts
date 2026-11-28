@@ -9,12 +9,10 @@ import { ProductGroupService } from './product-group.service';
 import { LaborCostService } from './labor-cost.service';
 import { ColorResolver } from './color.resolver';
 import { ColorService } from './color.service';
-import { CuttingMaterialResolver } from './cutting-material.resolver';
-import { CuttingMaterialService } from './cutting-material.service';
+import { MaterialResolver } from './material.resolver';
+import { MaterialService } from './material.service';
 import { PartResolver } from './part.resolver';
 import { PartService } from './part.service';
-import { SizedMaterialResolver } from './sized-material.resolver';
-import { SizedMaterialService } from './sized-material.service';
 import { PrismaModule } from '@/prisma/prisma.module';
 import { FileModule } from '@/file/file.module';
 
@@ -22,12 +20,10 @@ import { FileModule } from '@/file/file.module';
   providers: [
     ColorResolver,
     ColorService,
-    CuttingMaterialResolver,
-    CuttingMaterialService,
+    MaterialResolver,
+    MaterialService,
     PartResolver,
     PartService,
-    SizedMaterialResolver,
-    SizedMaterialService,
     ProductResolver,
     ProductService,
     ProductCategoryResolver,

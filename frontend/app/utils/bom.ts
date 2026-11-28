@@ -1,4 +1,4 @@
-// A product group's BOM line (cutting or sized) is identified by
+// A product group's BOM line is identified by
 // (partId, order), so the same part can appear more than once
 // (Upper Combination #1, #2...).
 interface BomLineRef {
@@ -34,47 +34,48 @@ export function nextBomLineOrder(
   return orders.length ? Math.max(...orders) + 1 : 1;
 }
 
-// Parts offered for a BOM section: those defaulting to that kind or to either
-// kind, plus any part already selected there (so existing lines still render).
-export function partsForKind<
-  T extends { id: string; defaultKind?: string | null },
->(parts: T[] | undefined, kind: string, selectedIds: (string | null)[]): T[] {
-  return (parts ?? []).filter(
-    (part) =>
-      !part.defaultKind ||
-      part.defaultKind === kind ||
-      selectedIds.includes(part.id),
-  );
+// Units of one dimension convert into each other; a BOM line and its material
+// must share one. SET, ROLL, SHEET, BOX and CONE are each their own dimension.
+const DIMENSION: Record<string, string> = {
+  CM2: 'area',
+  M2: 'area',
+  SQFT: 'area',
+  CM: 'length',
+  M: 'length',
+  YARD: 'length',
+  PIECE: 'count',
+  PAIR: 'count',
+  SET: 'set',
+  G: 'weight',
+  KG: 'weight',
+  ML: 'volume',
+  L: 'volume',
+  ROLL: 'roll',
+  SHEET: 'sheet',
+  BOX: 'box',
+  CONE: 'cone',
+};
+export function unitDimension(unit: string): string {
+  return DIMENSION[unit] ?? unit;
 }
 
-// Compacts a sized material's sizes into ranges per gender, e.g.
-// [{ gender: 'WOMEN', ranges: '36–39, 41' }]. Consecutive EU sizes (step ≤ 1,
-// so half sizes stay in one run) are joined; non-numeric sizes are listed.
-export function summarizeSizes<T extends { eu: string; gender: string }>(
-  sizes: T[],
-): { gender: T['gender']; ranges: string }[] {
-  const byGender = new Map<T['gender'], T[]>();
-  for (const size of sizes) {
-    byGender.set(size.gender, [...(byGender.get(size.gender) ?? []), size]);
-  }
-
-  return [...byGender.entries()].map(([gender, list]) => {
-    const sorted = [...list].sort((a, b) => Number(a.eu) - Number(b.eu));
-    const runs: string[][] = [];
-    for (const { eu } of sorted) {
-      const run = runs[runs.length - 1];
-      const prev = run?.[run.length - 1];
-      if (run && prev !== undefined && Number(eu) - Number(prev) <= 1) {
-        run.push(eu);
-      } else {
-        runs.push([eu]);
-      }
-    }
-    const ranges = runs
-      .map((run) =>
-        run.length > 1 ? `${run[0]}–${run[run.length - 1]}` : run[0],
-      )
-      .join(', ');
-    return { gender, ranges };
-  });
-}
+// Display order for unit selects, grouped by dimension.
+export const MATERIAL_UNIT_ORDER = [
+  'CM2',
+  'M2',
+  'SQFT',
+  'CM',
+  'M',
+  'YARD',
+  'PIECE',
+  'PAIR',
+  'SET',
+  'G',
+  'KG',
+  'ML',
+  'L',
+  'ROLL',
+  'SHEET',
+  'BOX',
+  'CONE',
+] as const;

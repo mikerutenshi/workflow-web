@@ -53,3 +53,6 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+# DOS import data and reports (copied to servers by hand, never committed)
+dos-bom.json
+dos-*-report.csv

@@ -131,50 +131,32 @@
         >{{ $t('btn.add_color') }}</v-btn
       >
 
-      <v-card v-if="cuttingLines.length" variant="outlined" class="mt-6">
-        <v-card-title class="text-subtitle-1">
-          {{ $t('label.cutting_materials') }}
-        </v-card-title>
-        <v-card-text>
-          <v-autocomplete
-            v-for="line in cuttingLines"
-            :key="bomLineKey(line)"
-            :model-value="cuttingChoices[bomLineKey(line)] ?? null"
-            @update:model-value="
-              (id) => (cuttingChoices[bomLineKey(line)] = id ?? null)
-            "
-            :items="cuttingMaterialsData?.getCuttingMaterials"
-            :item-title="(m) => `${m.code} · ${m.name}`"
-            item-value="id"
-            :loading="isFetchingCuttingMaterials"
-            :label="bomLineLabel(line.part.name, line, cuttingLines)"
-            :hint="`${line.usage} ${$t(`area_unit.${line.usageUnit}`)} ${$t('label.per_pair')}`"
-            persistent-hint
-            clearable
-            auto-select-first
-            class="mb-2"
+      <v-card v-if="bomLines.length" variant="outlined" class="mt-6">
+        <v-card-title
+          class="text-subtitle-1 d-flex flex-wrap align-center justify-space-between ga-2"
+        >
+          {{ $t('label.materials') }}
+          <v-switch
+            id="show-all-materials"
+            v-model="showAll"
+            :label="$t('label.show_all_materials')"
+            density="compact"
+            color="primary"
+            hide-details
           />
-        </v-card-text>
-      </v-card>
-
-      <v-card v-if="sizedLines.length" variant="outlined" class="mt-4">
-        <v-card-title class="text-subtitle-1">
-          {{ $t('label.sized_materials') }}
         </v-card-title>
         <v-card-text>
           <v-autocomplete
-            v-for="line in sizedLines"
+            v-for="line in bomLines"
             :key="bomLineKey(line)"
-            :model-value="sizedChoices[bomLineKey(line)] ?? null"
-            @update:model-value="
-              (id) => (sizedChoices[bomLineKey(line)] = id ?? null)
-            "
-            :items="sizedMaterialsData?.getSizedMaterials"
-            :item-title="(m) => `${m.code} · ${m.name}`"
+            :model-value="choices[bomLineKey(line)] ?? null"
+            @update:model-value="(id) => (choices[bomLineKey(line)] = id ?? null)"
+            :items="materialsForLine(line)"
+            item-title="name"
             item-value="id"
-            :loading="isFetchingSizedMaterials"
-            :label="bomLineLabel(line.part.name, line, sizedLines)"
-            :hint="sizedHint(sizedChoices[bomLineKey(line)])"
+            :loading="isFetchingMaterials"
+            :label="bomLineLabel(line.part.name, line, bomLines)"
+            :hint="lineHint(line)"
             persistent-hint
             clearable
             auto-select-first
@@ -230,8 +212,8 @@ import {
   CreateProductDocument,
   DeleteProductDocument,
   GetColorsDocument,
-  GetCuttingMaterialsDocument,
-  GetSizedMaterialsDocument,
+  GetMaterialsDocument,
+  type MaterialUnit,
   GetProductDocument,
   GetProductGroupsDocument,
   UpdateProductDocument,
@@ -338,19 +320,10 @@ const {
   tags: [CACHE_PRODUCT_GROUPS],
 });
 
-const {
-  data: cuttingMaterialsData,
-  isFetching: isFetchingCuttingMaterials,
-} = useQuery({
-  query: GetCuttingMaterialsDocument,
-  tags: [CACHE_CUTTING_MATERIALS],
+const { data: materialsData, isFetching: isFetchingMaterials } = useQuery({
+  query: GetMaterialsDocument,
+  tags: [CACHE_MATERIALS],
 });
-
-const { data: sizedMaterialsData, isFetching: isFetchingSizedMaterials } =
-  useQuery({
-    query: GetSizedMaterialsDocument,
-    tags: [CACHE_SIZED_MATERIALS],
-  });
 
 // BOM lines of the selected group; the product picks a material for each.
 const selectedGroup = computed(() =>
@@ -358,58 +331,57 @@ const selectedGroup = computed(() =>
     (g) => g.id == productGroupId.value.value,
   ),
 );
-const cuttingLines = computed(() => selectedGroup.value?.cuttingParts ?? []);
-const sizedLines = computed(() => selectedGroup.value?.sizedParts ?? []);
+const bomLines = computed(() => selectedGroup.value?.bomLines ?? []);
 
 // Keyed by bomLineKey. Choices for lines outside the selected group are
 // ignored when sending (the server also clears them on a group change).
-const cuttingChoices = ref<Record<string, string | null>>({});
-const sizedChoices = ref<Record<string, string | null>>({});
+const choices = ref<Record<string, string | null>>({});
 
-watch(
-  [cuttingLines, cuttingChoices],
-  ([lines, choices]) => {
-    setFieldValue(
-      'cuttingMaterials',
-      lines
-        .filter((line) => choices[bomLineKey(line)])
-        .map((line) => ({
-          partId: line.partId,
-          order: line.order,
-          cuttingMaterialId: choices[bomLineKey(line)] as string,
-        })),
-    );
-  },
-  { deep: true, immediate: true },
-);
-watch(
-  [sizedLines, sizedChoices],
-  ([lines, choices]) => {
-    setFieldValue(
-      'sizedMaterials',
-      lines
-        .filter((line) => choices[bomLineKey(line)])
-        .map((line) => ({
-          partId: line.partId,
-          order: line.order,
-          sizedMaterialId: choices[bomLineKey(line)] as string,
-        })),
-    );
-  },
-  { deep: true, immediate: true },
-);
-
-// Hint under a sized-material select: the chosen material's size ranges.
-function sizedHint(materialId: string | null | undefined): string {
-  const material = sizedMaterialsData.value?.getSizedMaterials.find(
-    (m) => m.id === materialId,
+// Materials offered for a line: those used for the line's part (unless
+// "show all" is on) and always of the line's dimension (a ft² line can't take
+// a material sold by the metre; the server checks this too), plus whatever
+// is already chosen.
+const showAll = ref(false);
+function materialsForLine(line: {
+  partId: string;
+  order: number;
+  unit: MaterialUnit;
+}) {
+  const dimension = unitDimension(line.unit);
+  const chosen = choices.value[bomLineKey(line)];
+  return (materialsData.value?.getMaterials ?? []).filter(
+    (m) =>
+      m.id === chosen ||
+      (unitDimension(m.unit) === dimension &&
+        (showAll.value || m.parts.some((part) => part.id === line.partId))),
   );
-  if (!material) return t('label.one_pair_per_pair');
-  if (!material.sizes.length) return t('label.no_sizes');
-  return summarizeSizes(material.sizes)
-    .map((g) => `${g.ranges} (${t(renderGender(g.gender))})`)
-    .join(' · ');
 }
+
+// "3.50 ft² per pair", plus "per shoe size" for per-size materials.
+function lineHint(line: { partId: string; order: number; quantity: string; unit: MaterialUnit }) {
+  const text = `${line.quantity} ${t(`material_unit.${line.unit}`)} ${t('label.per_pair')}`;
+  const chosen = materialsData.value?.getMaterials.find(
+    (m) => m.id === choices.value[bomLineKey(line)],
+  );
+  return chosen?.perSize ? `${text} · ${t('label.per_shoe_size')}` : text;
+}
+
+watch(
+  [bomLines, choices],
+  ([lines, picked]) => {
+    setFieldValue(
+      'materials',
+      lines
+        .filter((line) => picked[bomLineKey(line)])
+        .map((line) => ({
+          partId: line.partId,
+          order: line.order,
+          materialId: picked[bomLineKey(line)] as string,
+        })),
+    );
+  },
+  { deep: true, immediate: true },
+);
 
 const placeholderColor = {
   id: '',
@@ -435,16 +407,10 @@ if (productId) {
         sku: product.sku,
         productGroupId: product.productGroup.id,
       });
-      cuttingChoices.value = Object.fromEntries(
-        product.cuttingMaterials.map((choice) => [
+      choices.value = Object.fromEntries(
+        product.materials.map((choice) => [
           bomLineKey(choice),
-          choice.cuttingMaterialId,
-        ]),
-      );
-      sizedChoices.value = Object.fromEntries(
-        product.sizedMaterials.map((choice) => [
-          bomLineKey(choice),
-          choice.sizedMaterialId,
+          choice.materialId,
         ]),
       );
       // msrpMasked.value = product.productGroup.msrp?.toString() ?? '';

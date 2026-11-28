@@ -30,9 +30,8 @@
     "setting_colors": "Warna",
     "setting_users": "Pamaké",
     "inventory_adjustments": "Panyaluyuan Stok",
-    "setting_cutting_materials": "Bahan Potong",
     "setting_parts": "Bagian",
-    "setting_sized_materials": "Bahan Ukuran"
+    "setting_materials": "Bahan"
   },
   "page": {
     "artisan_create": "Nyieun Pangrajin Anyar",
@@ -91,15 +90,12 @@
     "inv_adj_edit": "Ngarobah Panyaluyuan Stok",
     "inv_adj_view": "Nempo Panyaluyuan Stok",
     "post_adj_confirm": "Konfirmasi Posting Panyaluyuan",
-    "setting_cutting_materials": "Setelan Bahan Potong",
-    "cutting_material_create": "Nyieun Bahan Potong Anyar",
-    "cutting_material_edit": "Ngarobah Bahan Potong",
     "setting_parts": "Setelan Bagian",
     "part_create": "Nyieun Bagian Anyar",
     "part_edit": "Ngarobah Bagian",
-    "setting_sized_materials": "Setelan Bahan Ukuran",
-    "sized_material_create": "Nyieun Bahan Ukuran Anyar",
-    "sized_material_edit": "Ngarobah Bahan Ukuran"
+    "setting_materials": "Setelan Bahan",
+    "material_create": "Nyieun Bahan Anyar",
+    "material_edit": "Ngarobah Bahan"
   },
   "btn": {
     "setting-products": "Sapatu Anyar",
@@ -134,13 +130,11 @@
     "inv-adjs": "Panyaluyuan Stok Anyar",
     "add_counted_item": "Tambah Sapatu nu Diitung",
     "post_adjustment": "Posting Panyaluyuan",
-    "setting-cutting-materials": "Bahan Potong Anyar",
-    "add_cutting_part": "Tambah Bagian Potong",
     "setting-parts": "Bagian Anyar",
-    "setting-sized-materials": "Bahan Ukuran Anyar",
-    "add_sized_part": "Tambah Bagian Ukuran",
     "select_all": "Sadayana",
-    "clear": "Kosongkeun"
+    "clear": "Kosongkeun",
+    "setting-materials": "Bahan Anyar",
+    "add_bom_line": "Tambah Baris"
   },
   "label": {
     "id": "ID",
@@ -259,26 +253,23 @@
     "post_adj_confirm": "Anjeun yakin hoyong posting panyaluyuan ieu? Stok bakal robah sarta teu tiasa dibolaykeun.",
     "show_adj_detail": "Nempo Detil Panyaluyuan",
     "pending_trf_nos": "Transfer: {trfNos}",
-    "code": "Kode",
-    "price_per_unit": "Harga per Satuan Legana",
-    "area_unit": "Satuan Legana",
-    "display_order": "Urutan Tampil",
-    "display_order_hint": "Angka nu leuwih leutik dipintonkeun heula",
-    "cutting_parts": "Bagian Potong",
-    "cutting_parts_hint": "Legana bahan nu dipaké per pasang pikeun unggal bagian",
-    "usage_per_pair": "Pamakéan per Pasang",
-    "cutting_materials": "Bahan Potong",
+    "price_per_unit": "Harga per Satuan",
+    "display_order": "Posisi",
+    "display_order_hint": "Bagian séjén ngageser otomatis. Kosongkeun pikeun nempatkeun di tungtung.",
     "per_pair": "per pasang",
     "part": "Bagian",
-    "default_kind": "Jinis Bawaan",
-    "default_kind_hint": "Bagian ieu dipintonkeun dina daptar bahan nu mana",
-    "sized_parts": "Bagian Ukuran",
-    "sized_parts_hint": "Bagian nu dibeuli per ukuran sapatu, hiji pasang per pasang",
-    "sized_materials": "Bahan Ukuran",
-    "price_per_pair": "Harga per Pasang",
-    "available_sizes": "Ukuran Nu Aya",
-    "no_sizes": "Can aya ukuran",
-    "one_pair_per_pair": "Hiji pasang per pasang, saluyu jeung ukuranana"
+    "price_not_set": "Teu acan dieusian",
+    "material_unit": "Satuan",
+    "used_for": "Dipaké Pikeun",
+    "show_all_materials": "Témbongkeun sadaya bahan",
+    "filter_by_part": "Saring per bagian",
+    "materials": "Bahan",
+    "bill_of_materials": "Daptar Bahan",
+    "bill_of_materials_hint": "Bahan pikeun hiji pasang modél ieu, per bagian",
+    "quantity_per_pair": "Per Pasang",
+    "per_shoe_size": "Per ukuran sapatu",
+    "per_shoe_size_hint": "Dibeuli sareng dipaké per ukuran sapatu (sol, hak, acuan)",
+    "per_size_uses_pairs": "Bahan per ukuran diitung dina pasang"
   },
   "card": {
     "fill_quantities": "Eusian Jumlah Sapatu",
@@ -364,8 +355,7 @@
       "conflict_retry": "Sistem nuju sibuk. Mangga cobian deui.",
       "unavailable": "Teu tiasa nyambung ka pangkalan data ayeuna. Mangga cobian deui sakedap.",
       "unknown": "Aya kalepatan nalika nyimpen. Mangga cobian deui."
-    },
-    "part_in_both_bom": "\"{part}\" teu bisa jadi bagian potong sakaligus bagian ukuran dina modél nu sarua."
+    }
   },
   "N/A": "N/A",
   "status": {
@@ -404,14 +394,23 @@
     "ADJUSTMENT": "Panyaluyuan",
     "REVERSION": "Pambatalan"
   },
-  "area_unit": {
+  "material_unit": {
     "CM2": "cm²",
     "M2": "m²",
-    "SQFT": "ft²"
-  },
-  "part_kind": {
-    "CUTTING": "Potong",
-    "SIZED": "Ukuran",
-    "BOTH": "Duanana"
+    "SQFT": "ft²",
+    "CM": "cm",
+    "M": "m",
+    "YARD": "yd",
+    "PIECE": "pcs",
+    "PAIR": "pasang",
+    "SET": "set",
+    "G": "g",
+    "KG": "kg",
+    "ML": "ml",
+    "L": "l",
+    "ROLL": "rol",
+    "SHEET": "lembar",
+    "BOX": "dus",
+    "CONE": "cone"
   }
 }

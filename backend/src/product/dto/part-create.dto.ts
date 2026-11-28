@@ -1,13 +1,5 @@
-import { PartKind } from '@/generated/prisma/client';
 import { Field, InputType, Int } from '@nestjs/graphql';
-import {
-  IsEnum,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Min,
-} from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 
 @InputType()
 export class PartCreateDto {
@@ -16,13 +8,11 @@ export class PartCreateDto {
   @IsNotEmpty()
   name: string;
 
-  @Field(() => Int)
-  @IsInt()
-  @Min(0)
-  order: number;
-
-  @Field(() => PartKind, { nullable: true })
+  // Position in the list (1 = first). Others shift to make room. Empty: the
+  // end for a new part, unchanged for an existing one.
+  @Field(() => Int, { nullable: true })
   @IsOptional()
-  @IsEnum(PartKind)
-  defaultKind?: PartKind | null;
+  @IsInt()
+  @Min(1)
+  order?: number | null;
 }

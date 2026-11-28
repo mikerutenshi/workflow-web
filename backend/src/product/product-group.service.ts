@@ -4,22 +4,17 @@ import { ProductGroup } from '@/models/product-group.model';
 import { User } from '@/models/user.model';
 import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
+import { unitDimension } from '@/utils/material-unit.util';
 import { Injectable } from '@nestjs/common';
-import * as csv from 'fast-csv';
-import { CuttingPartToProductGroupInputDto } from './dto/cutting-part-to-product-group-input.dto';
+import { PartToProductGroupInputDto } from './dto/part-to-product-group-input.dto';
 import { ProductGroupCreateDto } from './dto/product-group-create.dto';
 import { ProductGroupGetDto } from './dto/product-group-get.dto';
 import { ProductGroupUploadMsrpDto } from './dto/product-group-upload-msrp.dto';
 import { ProductGroupUpdateDto } from './dto/product-group-update.dto';
-import { SizedPartToProductGroupInputDto } from './dto/sized-part-to-product-group-input.dto';
 
 const GROUP_INCLUDE = {
   productCategory: true,
-  cuttingParts: {
-    include: { part: true },
-    orderBy: [{ part: { order: 'asc' } }, { order: 'asc' }],
-  },
-  sizedParts: {
+  bomLines: {
     include: { part: true },
     orderBy: [{ part: { order: 'asc' } }, { order: 'asc' }],
   },
@@ -29,25 +24,19 @@ type GroupWithBom = Prisma.ProductGroupGetPayload<{
   include: typeof GROUP_INCLUDE;
 }>;
 
-// Decimal usage goes out as a fixed 2-place string, like discounts elsewhere.
+// Decimal quantities go out as fixed 2-place strings, like discounts elsewhere.
 function toGroupDto(group: GroupWithBom): ProductGroupGetDto {
   return {
     ...group,
-    cuttingParts: group.cuttingParts.map((line) => ({
+    bomLines: group.bomLines.map((line) => ({
       ...line,
-      usage: line.usage.toFixed(2),
+      quantity: line.quantity.toFixed(2),
     })),
   };
 }
 
-// Both BOM line tables are keyed by (productGroupId, partId, order).
-interface LineKey {
-  partId: number;
-  order: number;
-}
-
-// (partId, order) is the line's key, so it must not repeat.
-function assertUniqueLines(lines: LineKey[]): void {
+// (partId, order) is a BOM line's key, so it must not repeat.
+function assertUniqueLines(lines: PartToProductGroupInputDto[]): void {
   const seen = new Set<string>();
   for (const line of lines) {
     const key = `${line.partId}:${line.order}`;
@@ -58,21 +47,6 @@ function assertUniqueLines(lines: LineKey[]): void {
   }
 }
 
-// Lines of this group that are NOT in `keep` (all of them when keep is empty).
-function linesNotIn(
-  productGroupId: number,
-  keep: LineKey[],
-): Prisma.CuttingPartToProductGroupWhereInput &
-  Prisma.SizedPartToProductGroupWhereInput {
-  if (keep.length === 0) return { productGroupId };
-  return {
-    productGroupId,
-    NOT: {
-      OR: keep.map((line) => ({ partId: line.partId, order: line.order })),
-    },
-  };
-}
-
 @Injectable()
 export class ProductGroupService {
   constructor(
@@ -80,60 +54,29 @@ export class ProductGroupService {
     private fileService: FileService,
   ) {}
 
-  // A part is either cut or bought per size within one model, never both.
-  private async assertNoPartInBoth(
-    tx: Prisma.TransactionClient,
-    cutting: LineKey[],
-    sized: LineKey[],
-  ): Promise<void> {
-    const cutPartIds = new Set(cutting.map((line) => line.partId));
-    const conflict = sized.find((line) => cutPartIds.has(line.partId));
-    if (!conflict) return;
-
-    const part = await tx.part.findUnique({
-      where: { id: conflict.partId },
-      select: { name: true },
-    });
-    throw new Error(
-      `"${part?.name ?? conflict.partId}" can't be both a cutting part and a sized part of the same model.`,
-    );
-  }
-
   createProductGroup(
     data: ProductGroupCreateDto,
     user: User,
   ): Promise<ProductGroup> {
-    const cuttingLines = data.cuttingParts ?? [];
-    const sizedLines = data.sizedParts ?? [];
-    assertUniqueLines(cuttingLines);
-    assertUniqueLines(sizedLines);
+    const lines = data.bomLines ?? [];
+    assertUniqueLines(lines);
 
-    return this.prisma.$transaction(async (tx) => {
-      await this.assertNoPartInBoth(tx, cuttingLines, sizedLines);
-
-      return tx.productGroup.create({
-        data: {
-          skuNumeric: data.skuNumeric,
-          productCategoryId: data.productCategoryId,
-          name: data.name,
-          msrp: data.msrp,
-          createdBy: user.id,
-          cuttingParts: {
-            create: cuttingLines.map((line) => ({
-              partId: line.partId,
-              order: line.order,
-              usage: line.usage,
-              usageUnit: line.usageUnit,
-            })),
-          },
-          sizedParts: {
-            create: sizedLines.map((line) => ({
-              partId: line.partId,
-              order: line.order,
-            })),
-          },
+    return this.prisma.productGroup.create({
+      data: {
+        skuNumeric: data.skuNumeric,
+        productCategoryId: data.productCategoryId,
+        name: data.name,
+        msrp: data.msrp,
+        createdBy: user.id,
+        bomLines: {
+          create: lines.map((line) => ({
+            partId: line.partId,
+            order: line.order,
+            quantity: line.quantity,
+            unit: line.unit,
+          })),
         },
-      });
+      },
     });
   }
 
@@ -142,80 +85,58 @@ export class ProductGroupService {
     data: ProductGroupUpdateDto,
     user: User,
   ): Promise<ProductGroup> {
-    const { cuttingParts, sizedParts, ...fields } = data;
-    if (cuttingParts) assertUniqueLines(cuttingParts);
-    if (sizedParts) assertUniqueLines(sizedParts);
+    const { bomLines, ...fields } = data;
+    if (bomLines) assertUniqueLines(bomLines);
 
     return this.prisma.$transaction(async (tx) => {
-      if (cuttingParts || sizedParts) {
-        // A list left out of the payload keeps its stored lines, so check
-        // the new list against those.
-        const keys = { select: { partId: true, order: true } };
-        await this.assertNoPartInBoth(
-          tx,
-          cuttingParts ??
-            (await tx.cuttingPartToProductGroup.findMany({
-              where: { productGroupId: id },
-              ...keys,
-            })),
-          sizedParts ??
-            (await tx.sizedPartToProductGroup.findMany({
-              where: { productGroupId: id },
-              ...keys,
-            })),
-        );
-      }
-
       const group = await tx.productGroup.update({
         where: { id },
         data: { ...fields, updatedBy: user.id },
       });
-
-      if (cuttingParts) {
-        await this.syncCuttingParts(tx, id, cuttingParts);
-      }
-      if (sizedParts) {
-        await this.syncSizedParts(tx, id, sizedParts);
-      }
-
+      if (bomLines) await this.syncBomLines(tx, id, bomLines);
       return group;
     });
   }
 
-  // Sized lines carry no data besides their key: drop the missing ones (the
-  // FK cascade removes products' choices for them) and add the new ones.
-  private async syncSizedParts(
+  // Lines are matched by (partId, order) and updated in place, so products'
+  // material choices survive quantity edits. Lines missing from the input are
+  // deleted, and the FK cascade removes the choices made for them.
+  private async syncBomLines(
     tx: Prisma.TransactionClient,
     productGroupId: number,
-    lines: SizedPartToProductGroupInputDto[],
+    lines: PartToProductGroupInputDto[],
   ): Promise<void> {
-    await tx.sizedPartToProductGroup.deleteMany({
-      where: linesNotIn(productGroupId, lines),
+    await tx.partToProductGroup.deleteMany({
+      where:
+        lines.length === 0
+          ? { productGroupId }
+          : {
+              productGroupId,
+              NOT: {
+                OR: lines.map((l) => ({ partId: l.partId, order: l.order })),
+              },
+            },
     });
-    await tx.sizedPartToProductGroup.createMany({
-      data: lines.map((line) => ({
-        productGroupId,
-        partId: line.partId,
-        order: line.order,
-      })),
-      skipDuplicates: true,
-    });
-  }
 
-  // Lines are matched by (partId, order) and updated in place, so
-  // products' material choices survive usage edits. Only lines missing from
-  // the input are deleted, and the FK cascade removes the choices made for them.
-  private async syncCuttingParts(
-    tx: Prisma.TransactionClient,
-    productGroupId: number,
-    lines: CuttingPartToProductGroupInputDto[],
-  ): Promise<void> {
-    await tx.cuttingPartToProductGroup.deleteMany({
-      where: linesNotIn(productGroupId, lines),
+    // A line switched to another dimension (say ft² → m, or m → pieces) no
+    // longer fits the materials products picked for it: clear those choices.
+    const existing = await tx.partToProductGroup.findMany({
+      where: { productGroupId },
+      select: { partId: true, order: true, unit: true },
     });
+    for (const line of lines) {
+      const before = existing.find(
+        (e) => e.partId === line.partId && e.order === line.order,
+      );
+      if (before && unitDimension(before.unit) !== unitDimension(line.unit)) {
+        await tx.materialToProduct.deleteMany({
+          where: { productGroupId, partId: line.partId, order: line.order },
+        });
+      }
+    }
 
     for (const line of lines) {
-      await tx.cuttingPartToProductGroup.upsert({
+      await tx.partToProductGroup.upsert({
         where: {
           productGroupId_partId_order: {
             productGroupId,
@@ -227,10 +148,10 @@ export class ProductGroupService {
           productGroupId,
           partId: line.partId,
           order: line.order,
-          usage: line.usage,
-          usageUnit: line.usageUnit,
+          quantity: line.quantity,
+          unit: line.unit,
         },
-        update: { usage: line.usage, usageUnit: line.usageUnit },
+        update: { quantity: line.quantity, unit: line.unit },
       });
     }
   }

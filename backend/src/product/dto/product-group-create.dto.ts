@@ -10,8 +10,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CuttingPartToProductGroupInputDto } from './cutting-part-to-product-group-input.dto';
-import { SizedPartToProductGroupInputDto } from './sized-part-to-product-group-input.dto';
+import { PartToProductGroupInputDto } from './part-to-product-group-input.dto';
 
 // The actor is taken from the authenticated context, never from the payload,
 // so a client cannot claim to have acted as someone else.
@@ -43,16 +42,9 @@ export class ProductGroupCreateDto {
   msrp?: number | null;
 
   // Bill of materials. Omitted = leave lines unchanged (on update).
-  @Field(() => [CuttingPartToProductGroupInputDto], { nullable: true })
+  @Field(() => [PartToProductGroupInputDto], { nullable: true })
   @IsOptional()
-  @Type(() => CuttingPartToProductGroupInputDto)
+  @Type(() => PartToProductGroupInputDto)
   @ValidateNested({ each: true })
-  cuttingParts?: CuttingPartToProductGroupInputDto[];
-
-  // Sized bill of materials (one pair per pair). Omitted = leave unchanged.
-  @Field(() => [SizedPartToProductGroupInputDto], { nullable: true })
-  @IsOptional()
-  @Type(() => SizedPartToProductGroupInputDto)
-  @ValidateNested({ each: true })
-  sizedParts?: SizedPartToProductGroupInputDto[];
+  bomLines?: PartToProductGroupInputDto[];
 }

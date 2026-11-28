@@ -15,23 +15,15 @@
         :label="$t('label.name')"
       />
 
-      <v-select
-        v-model="kindChoice"
-        :items="kindItems"
-        :label="$t('label.default_kind')"
-        :hint="$t('label.default_kind_hint')"
-        persistent-hint
-        class="mb-4"
-      />
-
       <v-number-input
         v-model="order.value.value"
         :error-messages="order.errorMessage.value"
         :label="$t('label.display_order')"
         :hint="$t('label.display_order_hint')"
         persistent-hint
-        :min="0"
+        :min="1"
         control-variant="split"
+        clearable
       />
     </v-card-text>
 
@@ -59,7 +51,6 @@ import {
   CreatePartDocument,
   DeletePartDocument,
   GetPartDocument,
-  PartKind,
   UpdatePartDocument,
 } from '~/api/generated/types';
 import { PartSchema } from '~/validation/schema';
@@ -75,24 +66,10 @@ const partId = props.partId || (route.params.id as string | undefined);
 const validationSchema = toTypedSchema(PartSchema);
 const { handleSubmit, setValues } = useForm({
   validationSchema,
-  initialValues: { order: 0, defaultKind: null },
+  initialValues: { order: null },
 });
 const name = useField<string>('name');
-const order = useField<number>('order');
-const defaultKind = useField<PartKind | null>('defaultKind');
-
-// "Both" is stored as null; the select can't hold null as an item value.
-const BOTH = 'BOTH';
-const kindItems = computed(() => [
-  { value: PartKind.Cutting, title: t('part_kind.CUTTING') },
-  { value: PartKind.Sized, title: t('part_kind.SIZED') },
-  { value: BOTH, title: t('part_kind.BOTH') },
-]);
-const kindChoice = computed({
-  get: () => defaultKind.value.value ?? BOTH,
-  set: (value: string) =>
-    defaultKind.setValue(value === BOTH ? null : (value as PartKind)),
-});
+const order = useField<number | null>('order');
 
 // Part names show up in the product group BOM and product forms.
 const refetchTags = [
@@ -149,18 +126,16 @@ if (partId) {
       setValues({
         name: part.name,
         order: part.order,
-        defaultKind: part.defaultKind ?? null,
       });
     },
   });
 }
 
 const onSubmit = handleSubmit((data) => {
-  const payload = { ...data, defaultKind: data.defaultKind ?? null };
   if (partId) {
-    executeUpdate({ id: partId, data: payload });
+    executeUpdate({ id: partId, data });
   } else {
-    executeCreate({ data: payload });
+    executeCreate({ data });
   }
 });
 </script>

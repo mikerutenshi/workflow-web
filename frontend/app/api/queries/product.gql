@@ -10,44 +10,29 @@ fragment Color on Color {
   hexCode
 }
 
-fragment CuttingMaterial on CuttingMaterial {
-  id
-  code
-  name
-  pricePerUnit
-  areaUnit
-}
-
 fragment Part on Part {
   id
   name
   order
-  defaultKind
 }
 
-fragment CuttingPartLine on CuttingPartToProductGroup {
-  partId
-  order
-  usage
-  usageUnit
-  part {
-    ...Part
-  }
-}
-
-fragment SizedMaterial on SizedMaterial {
+fragment Material on Material {
   id
-  code
   name
-  pricePerPair
-  sizes {
-    ...Size
+  unit
+  pricePerUnit
+  perSize
+  parts {
+    id
+    name
   }
 }
 
-fragment SizedPartLine on SizedPartToProductGroup {
+fragment BomLine on PartToProductGroup {
   partId
   order
+  quantity
+  unit
   part {
     ...Part
   }
@@ -179,11 +164,8 @@ query getProductGroups {
     productCategory {
       ...ProductCategory
     }
-    cuttingParts {
-      ...CuttingPartLine
-    }
-    sizedParts {
-      ...SizedPartLine
+    bomLines {
+      ...BomLine
     }
   }
 }
@@ -197,11 +179,8 @@ query getProductGroup($id: ID!) {
       ...ProductCategory
     }
     msrp
-    cuttingParts {
-      ...CuttingPartLine
-    }
-    sizedParts {
-      ...SizedPartLine
+    bomLines {
+      ...BomLine
     }
     createdBy
     updatedBy
@@ -246,15 +225,10 @@ query getProduct($id: ID!) {
         id
       }
     }
-    cuttingMaterials {
+    materials {
       partId
       order
-      cuttingMaterialId
-    }
-    sizedMaterials {
-      partId
-      order
-      sizedMaterialId
+      materialId
     }
     createdBy
     updatedBy
@@ -297,34 +271,6 @@ query downloadProductGroups {
   downloadProductGroups
 }
 
-mutation createCuttingMaterial($data: CuttingMaterialCreateDto!) {
-  createCuttingMaterial(data: $data) {
-    ...CuttingMaterial
-  }
-}
-
-mutation updateCuttingMaterial($id: ID!, $data: CuttingMaterialCreateDto!) {
-  updateCuttingMaterial(id: $id, data: $data) {
-    id
-  }
-}
-
-mutation deleteCuttingMaterial($id: ID!) {
-  deleteCuttingMaterial(id: $id)
-}
-
-query getCuttingMaterials {
-  getCuttingMaterials {
-    ...CuttingMaterial
-  }
-}
-
-query getCuttingMaterial($id: ID!) {
-  getCuttingMaterial(id: $id) {
-    ...CuttingMaterial
-  }
-}
-
 mutation createPart($data: PartCreateDto!) {
   createPart(data: $data) {
     ...Part
@@ -353,30 +299,30 @@ query getPart($id: ID!) {
   }
 }
 
-mutation createSizedMaterial($data: SizedMaterialCreateDto!) {
-  createSizedMaterial(data: $data) {
-    ...SizedMaterial
+mutation createMaterial($data: MaterialCreateDto!) {
+  createMaterial(data: $data) {
+    ...Material
   }
 }
 
-mutation updateSizedMaterial($id: ID!, $data: SizedMaterialCreateDto!) {
-  updateSizedMaterial(id: $id, data: $data) {
+mutation updateMaterial($id: ID!, $data: MaterialCreateDto!) {
+  updateMaterial(id: $id, data: $data) {
     id
   }
 }
 
-mutation deleteSizedMaterial($id: ID!) {
-  deleteSizedMaterial(id: $id)
+mutation deleteMaterial($id: ID!) {
+  deleteMaterial(id: $id)
 }
 
-query getSizedMaterials {
-  getSizedMaterials {
-    ...SizedMaterial
+query getMaterials {
+  getMaterials {
+    ...Material
   }
 }
 
-query getSizedMaterial($id: ID!) {
-  getSizedMaterial(id: $id) {
-    ...SizedMaterial
+query getMaterial($id: ID!) {
+  getMaterial(id: $id) {
+    ...Material
   }
 }

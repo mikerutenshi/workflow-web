@@ -1,10 +1,10 @@
-import { AreaUnit } from '@/generated/prisma/client';
+import { MaterialUnit } from '@/generated/prisma/client';
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Part } from './part.model';
 
-// A BOM line: one pair of the product group uses `usage` of this part.
+// A BOM line: one pair of the product group uses `quantity` `unit` of this part.
 @ObjectType()
-export class CuttingPartToProductGroup {
+export class PartToProductGroup {
   @Field(() => ID)
   productGroupId: number;
   @Field(() => ID)
@@ -13,9 +13,9 @@ export class CuttingPartToProductGroup {
   order: number;
   // Decimal(10,2), sent as a string to keep exact precision.
   @Field()
-  usage: string;
-  @Field(() => AreaUnit)
-  usageUnit: AreaUnit;
+  quantity: string;
+  @Field(() => MaterialUnit)
+  unit: MaterialUnit;
   @Field(() => Part)
   part: Part;
 }

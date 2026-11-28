@@ -8,8 +8,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CuttingMaterialToProductInputDto } from './cutting-material-to-product-input.dto';
-import { SizedMaterialToProductInputDto } from './sized-material-to-product-input.dto';
+import { MaterialToProductInputDto } from './material-to-product-input.dto';
 
 // The actor is taken from the authenticated context, never from the payload,
 // so a client cannot claim to have acted as someone else.
@@ -37,16 +36,9 @@ export class ProductCreateDto {
   colorIds!: number[];
 
   // Material per BOM line of the product's group. Omitted = leave unchanged (on update).
-  @Field(() => [CuttingMaterialToProductInputDto], { nullable: true })
+  @Field(() => [MaterialToProductInputDto], { nullable: true })
   @IsOptional()
-  @Type(() => CuttingMaterialToProductInputDto)
+  @Type(() => MaterialToProductInputDto)
   @ValidateNested({ each: true })
-  cuttingMaterials?: CuttingMaterialToProductInputDto[];
-
-  // Sized material per sized BOM line. Omitted = leave unchanged (on update).
-  @Field(() => [SizedMaterialToProductInputDto], { nullable: true })
-  @IsOptional()
-  @Type(() => SizedMaterialToProductInputDto)
-  @ValidateNested({ each: true })
-  sizedMaterials?: SizedMaterialToProductInputDto[];
+  materials?: MaterialToProductInputDto[];
 }

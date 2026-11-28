@@ -3,9 +3,8 @@ import { Cities } from '#imports';
 import { Provinces } from '#imports';
 import {
   AdjReason,
-  AreaUnit,
+  MaterialUnit,
   InvType,
-  PartKind,
   Job,
   Gender,
   Progress,
@@ -94,21 +93,12 @@ export const ProductSchema = z.object({
     .regex(/^[A-Z]{1,2}[A-Za-z0-9]{5,7}-[a-zA-Z.\s]+(\/[a-zA-Z.\s]*)*$/),
   colorIds: z.array(positiveNumberString),
   // One entry per BOM line of the product's group that has a material picked.
-  cuttingMaterials: z
+  materials: z
     .array(
       z.object({
         partId: positiveNumberString,
         order: z.number().int().min(1),
-        cuttingMaterialId: positiveNumberString,
-      }),
-    )
-    .default([]),
-  sizedMaterials: z
-    .array(
-      z.object({
-        partId: positiveNumberString,
-        order: z.number().int().min(1),
-        sizedMaterialId: positiveNumberString,
+        materialId: positiveNumberString,
       }),
     )
     .default([]),
@@ -129,24 +119,21 @@ export const ProductCategorySchema = z.object({
   gender: z.nativeEnum(Gender),
 });
 
-export const CuttingMaterialSchema = z.object({
-  code: z.string().min(1).trim(),
+export const MaterialSchema = z.object({
   name: z.string().min(1).trim(),
-  pricePerUnit: z.number().int().min(0),
-  areaUnit: z.nativeEnum(AreaUnit),
-});
-
-export const SizedMaterialSchema = z.object({
-  code: z.string().min(1).trim(),
-  name: z.string().min(1).trim(),
-  pricePerPair: z.number().int().min(0),
-  sizeIds: z.array(positiveNumberString).default([]),
+  unit: z.nativeEnum(MaterialUnit),
+  // Optional: materials imported from the old system have no price yet.
+  pricePerUnit: z.number().int().min(0).nullable().optional(),
+  // Bought and used per shoe size; the unit is then pair.
+  perSize: z.boolean(),
+  // Parts it is used for; filters the material dropdowns.
+  partIds: z.array(positiveNumberString).min(1),
 });
 
 export const PartSchema = z.object({
   name: z.string().min(1).trim(),
-  order: z.number().int().min(0),
-  defaultKind: z.nativeEnum(PartKind).nullable().optional(),
+  // Position (1 = first); others shift. Empty = the end for a new part.
+  order: z.number().int().min(1).nullable().optional(),
 });
 
 export const ProductGroupSchema = z.object({
@@ -154,13 +141,13 @@ export const ProductGroupSchema = z.object({
   productCategoryId: positiveNumberString,
   name: z.string().min(1).trim().optional().nullable(),
   msrp: z.number().min(100000).max(3000000).optional().nullable(),
-  // Bill of materials: usage per pair for each cutting part line.
-  cuttingParts: z
+  // Bill of materials: what one pair uses, per part line.
+  bomLines: z
     .array(
       z.object({
         partId: positiveNumberString,
         order: z.number().int().min(1),
-        usage: z
+        quantity: z
           .string()
           .trim()
           .refine((val) => /^\d+(\.\d{1,2})?$/.test(val), {
@@ -169,16 +156,7 @@ export const ProductGroupSchema = z.object({
           .refine((val) => Number(val) > 0, {
             params: { i18n: 'zodI18n.errors.positive_number' },
           }),
-        usageUnit: z.nativeEnum(AreaUnit),
-      }),
-    )
-    .default([]),
-  // Sized bill of materials: one pair of each part per pair, in the pair's size.
-  sizedParts: z
-    .array(
-      z.object({
-        partId: positiveNumberString,
-        order: z.number().int().min(1),
+        unit: z.nativeEnum(MaterialUnit),
       }),
     )
     .default([]),

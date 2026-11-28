@@ -111,8 +111,7 @@ model ProductGroup {
 
   products          Product[]
   laborCosts        LaborCost[]
-  cuttingParts      CuttingPartToProductGroup[]
-  sizedParts        SizedPartToProductGroup[]
+  bomLines          PartToProductGroup[]
 
   productCategory   ProductCategory @relation(fields: [productCategoryId], references: [id])
 }
@@ -133,134 +132,106 @@ model Product {
   // productsale         ProductToSale[]
   invTrfItems         InvTrfItem[]
   invAdjItems         InvAdjItem[]
-  cuttingMaterials    CuttingMaterialToProduct[]
-  sizedMaterials      SizedMaterialToProduct[]
+  productMaterials    MaterialToProduct[]
 
   productGroup        ProductGroup    @relation(fields: [productGroupId], references: [id])
 }
 
-enum AreaUnit {
+// How a material is measured. Units of one dimension convert into each other
+// (area: 1 m² = 10,000 cm², 1 ft² = 929.0304 cm²; length: 1 m = 100 cm,
+// 1 yd = 0.9144 m; count: 1 pair = 2 pieces; weight; volume). SET, ROLL,
+// SHEET, BOX and CONE are each their own dimension.
+enum MaterialUnit {
   CM2
   M2
   SQFT
+  CM
+  M
+  YARD
+  PIECE
+  PAIR
+  SET
+  G
+  KG
+  ML
+  L
+  ROLL
+  SHEET
+  BOX
+  CONE
 }
 
-// Materials sold by area and cut with patterns (leather, synthetics, lining, foam).
-model CuttingMaterial {
+// Every material: leather, lining, soles, lasts, eyelets, laces, boxes, glue...
+model Material {
   id                Int             @id @default(autoincrement())
-  code              String          @unique
-  name              String
-  pricePerUnit      Int             // Rupiah per one `areaUnit`
-  areaUnit          AreaUnit
+  name              String          @unique
+  unit              MaterialUnit
+  pricePerUnit      Int?            // Rupiah per one `unit`; null = not set yet
+  // Bought, stocked and used per shoe size (outsole, heel, last). Always PAIR.
+  perSize           Boolean         @default(false)
 
-  materialProducts  CuttingMaterialToProduct[]
+  materialParts     MaterialToPart[]
+  materialProducts  MaterialToProduct[]
 }
 
-// Materials bought per shoe size (outsoles, heels, pre-cut insoles).
-model SizedMaterial {
-  id                Int             @id @default(autoincrement())
-  code              String          @unique
-  name              String
-  pricePerPair      Int             // Rupiah
+// Parts a material is used for. A category only: it filters dropdowns
+// (with a "show all" escape), it doesn't forbid other parts.
+model MaterialToPart {
+  @@id([materialId, partId])
+  materialId        Int
+  partId            Int
 
-  materialSizes     SizeToSizedMaterial[]
-  materialProducts  SizedMaterialToProduct[]
+  @@index([partId])
+
+  material          Material        @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  part              Part            @relation(fields: [partId], references: [id], onDelete: Cascade)
 }
 
-// Sizes a sized material is available in.
-model SizeToSizedMaterial {
-  @@id([sizedMaterialId, sizeId])
-  sizedMaterialId   Int
-  sizeId            Int
-
-  sizedMaterial     SizedMaterial   @relation(fields: [sizedMaterialId], references: [id], onDelete: Cascade)
-  size              Size            @relation(fields: [sizeId], references: [id])
-}
-
-enum PartKind {
-  CUTTING
-  SIZED
-}
-
-// Editable list of shoe parts (Upper Primary, Lining, Outsole...), shared by both BOMs.
-// A BOM line decides how a part is sourced; defaultKind only filters dropdowns
-// (null = can be either, e.g. an insole board cut in-house or bought per size).
+// Editable list of shoe parts (Upper Primary, Lining, Outsole, Eyelets...).
 model Part {
   id                Int             @id @default(autoincrement())
   name              String          @unique
   order             Int             @default(0)
-  defaultKind       PartKind?
 
-  cuttingLines      CuttingPartToProductGroup[]
-  sizedLines        SizedPartToProductGroup[]
+  partProductGroups PartToProductGroup[]
+  partMaterials     MaterialToPart[]
 }
 
-// Cutting BOM line on a product group: one pair of this model uses `usage` of this part.
-// Like ColorToProduct, the same part may repeat (Upper Combination 1, 2...), told apart by `order`.
-model CuttingPartToProductGroup {
+// BOM line on a product group: one pair of this model uses `quantity` `unit`
+// of this part. Like ColorToProduct, a part may repeat (Upper Combination 1,
+// 2...), told apart by `order`. Per-size parts use 1 PAIR.
+model PartToProductGroup {
   @@id([productGroupId, partId, order])
   productGroupId    Int
   partId            Int
   order             Int
 
-  usage             Decimal         @db.Decimal(10,2)
-  usageUnit         AreaUnit
+  quantity          Decimal         @db.Decimal(10,2)
+  unit              MaterialUnit
 
-  materialProducts  CuttingMaterialToProduct[]
+  materialProducts  MaterialToProduct[]
 
   productGroup      ProductGroup    @relation(fields: [productGroupId], references: [id], onDelete: Cascade)
   part              Part            @relation(fields: [partId], references: [id])
 }
 
-// Which cutting material a product (colorway) uses for one cutting BOM line of its group.
+// Which material a product (colorway) uses for one BOM line of its group.
 // productGroupId must equal the product's own group (enforced in the service).
-model CuttingMaterialToProduct {
+model MaterialToProduct {
   @@id([productId, partId, order])
   productId         Int
   productGroupId    Int
   partId            Int
   order             Int
 
-  cuttingMaterialId Int
+  materialId        Int
 
   @@index([productGroupId, partId, order])
-  @@index([cuttingMaterialId])
+  @@index([materialId])
 
   product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  partProductGroup  CuttingPartToProductGroup @relation(fields: [productGroupId, partId, order], references: [productGroupId, partId, order], onDelete: Cascade, onUpdate: Cascade)
-  cuttingMaterial   CuttingMaterial @relation(fields: [cuttingMaterialId], references: [id])
-}
-
-// Sized BOM line on a product group: one pair of this part, in the pair's size.
-model SizedPartToProductGroup {
-  @@id([productGroupId, partId, order])
-  productGroupId    Int
-  partId            Int
-  order             Int
-
-  materialProducts  SizedMaterialToProduct[]
-
-  productGroup      ProductGroup    @relation(fields: [productGroupId], references: [id], onDelete: Cascade)
-  part              Part            @relation(fields: [partId], references: [id])
-}
-
-// Which sized material a product (colorway) uses for one sized BOM line of its group.
-// productGroupId must equal the product's own group (enforced in the service).
-model SizedMaterialToProduct {
-  @@id([productId, partId, order])
-  productId         Int
-  productGroupId    Int
-  partId            Int
-  order             Int
-
-  sizedMaterialId   Int
-
-  @@index([productGroupId, partId, order])
-  @@index([sizedMaterialId])
-
-  product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  partProductGroup  SizedPartToProductGroup @relation(fields: [productGroupId, partId, order], references: [productGroupId, partId, order], onDelete: Cascade, onUpdate: Cascade)
-  sizedMaterial     SizedMaterial   @relation(fields: [sizedMaterialId], references: [id])
+  partProductGroup  PartToProductGroup @relation(fields: [productGroupId, partId, order], references: [productGroupId, partId, order], onDelete: Cascade, onUpdate: Cascade)
+  material          Material        @relation(fields: [materialId], references: [id])
 }
 
 model ColorToProduct {
@@ -357,7 +328,6 @@ model Size {
   sizeSaleItems       SaleItemToSize[]
   sizeInvTxs          InvTxToSize[]
   sizeInvAdjItems     InvAdjItemToSize[]
-  sizeSizedMaterials  SizeToSizedMaterial[]
 
   @@unique([eu, gender])
   @@unique([us, gender])

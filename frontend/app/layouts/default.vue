@@ -200,27 +200,17 @@
           @form-submit="handleDialogClose"
         ></ColorCreateForm>
       </template>
-      <template
-        v-else-if="dialog.content === DialogContent.CreateCuttingMaterial"
-      >
-        <CuttingMaterialCreateForm
-          :cutting-material-id="null"
+      <template v-else-if="dialog.content === DialogContent.CreateMaterial">
+        <MaterialCreateForm
+          :material-id="null"
           @form-submit="handleDialogClose"
-        ></CuttingMaterialCreateForm>
+        ></MaterialCreateForm>
       </template>
       <template v-else-if="dialog.content === DialogContent.CreatePart">
         <PartCreateForm
           :part-id="null"
           @form-submit="handleDialogClose"
         ></PartCreateForm>
-      </template>
-      <template
-        v-else-if="dialog.content === DialogContent.CreateSizedMaterial"
-      >
-        <SizedMaterialCreateForm
-          :sized-material-id="null"
-          @form-submit="handleDialogClose"
-        ></SizedMaterialCreateForm>
       </template>
       <template v-else-if="dialog.content === DialogContent.UploadProducts">
         <ProductUploadForm @form-submit="handleDialogClose"></ProductUploadForm>
@@ -265,7 +255,6 @@ import {
   mdiPuzzleOutline,
   mdiPrinter,
   mdiPrinterPos,
-  mdiShoePrint,
   mdiShoeSneaker,
   mdiTransfer,
   mdiWarehouse,
@@ -311,9 +300,8 @@ enum DialogContent {
   CreateSale = 'CREATE_SALE',
   CreateInventory = 'CREATE_INVENTORY',
   CreateColor = 'CREATE_COLOR',
-  CreateCuttingMaterial = 'CREATE_CUTTING_MATERIAL',
+  CreateMaterial = 'CREATE_MATERIAL',
   CreatePart = 'CREATE_PART',
-  CreateSizedMaterial = 'CREATE_SIZED_MATERIAL',
   UploadProducts = 'UPLOAD_PRODUCTS',
   UploadInvProducts = 'UPLOAD_INV_PRODUCTS',
 }
@@ -327,8 +315,7 @@ const createRouteToContent: Record<string, DialogContent> = {
   'setting-artisans': DialogContent.CreateArtisan,
   'setting-inventories': DialogContent.CreateInventory,
   'setting-colors': DialogContent.CreateColor,
-  'setting-cutting-materials': DialogContent.CreateCuttingMaterial,
-  'setting-sized-materials': DialogContent.CreateSizedMaterial,
+  'setting-materials': DialogContent.CreateMaterial,
   'setting-parts': DialogContent.CreatePart,
 };
 
@@ -355,10 +342,8 @@ const dialogTitle = computed(() => {
       return t('page.inventory_create');
     case DialogContent.CreateColor:
       return t('page.color_create');
-    case DialogContent.CreateCuttingMaterial:
-      return t('page.cutting_material_create');
-    case DialogContent.CreateSizedMaterial:
-      return t('page.sized_material_create');
+    case DialogContent.CreateMaterial:
+      return t('page.material_create');
     case DialogContent.CreatePart:
       return t('page.part_create');
     case DialogContent.UploadProducts:
@@ -443,11 +428,7 @@ const createBtns = [
     clearances: [Role.Superuser, Role.Finance, Role.Planner],
   },
   {
-    routeName: 'setting-cutting-materials',
-    clearances: [Role.Superuser, Role.Finance, Role.Planner],
-  },
-  {
-    routeName: 'setting-sized-materials',
+    routeName: 'setting-materials',
     clearances: [Role.Superuser, Role.Finance, Role.Planner],
   },
   {
@@ -572,15 +553,9 @@ const navItems = computed(() => {
           clearances: [Role.Superuser, Role.Finance, Role.Planner],
         },
         {
-          title: t('nav.setting_cutting_materials'),
-          route: localePath('/setting/cutting-materials'),
+          title: t('nav.setting_materials'),
+          route: localePath('/setting/materials'),
           icon: mdiContentCut,
-          clearances: [Role.Superuser, Role.Finance, Role.Planner],
-        },
-        {
-          title: t('nav.setting_sized_materials'),
-          route: localePath('/setting/sized-materials'),
-          icon: mdiShoePrint,
           clearances: [Role.Superuser, Role.Finance, Role.Planner],
         },
         {
