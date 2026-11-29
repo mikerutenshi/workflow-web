@@ -275,7 +275,8 @@
     "no_bom": "Belum ada bahan",
     "materials_filled": "{filled} dari {required} bahan sudah dipilih",
     "repeatable": "Bisa berulang",
-    "repeatable_hint": "Satu grup sepatu boleh memakai bagian ini lebih dari sekali (mis. Upper Kombinasi #1, #2)"
+    "repeatable_hint": "Satu grup sepatu boleh memakai bagian ini lebih dari sekali (mis. Upper Kombinasi #1, #2)",
+    "colorway": "Kombinasi Warna"
   },
   "card": {
     "fill_quantities": "Isi Jumlah Sepatu",

@@ -275,7 +275,8 @@
     "no_bom": "Teu acan aya bahan",
     "materials_filled": "{filled} tina {required} bahan parantos dipilih",
     "repeatable": "Tiasa diulang",
-    "repeatable_hint": "Hiji grup sapatu tiasa nganggo bagian ieu langkung ti sakali (contona Upper Kombinasi #1, #2)"
+    "repeatable_hint": "Hiji grup sapatu tiasa nganggo bagian ieu langkung ti sakali (contona Upper Kombinasi #1, #2)",
+    "colorway": "Kombinasi Warna"
   },
   "card": {
     "fill_quantities": "Eusian Jumlah Sapatu",

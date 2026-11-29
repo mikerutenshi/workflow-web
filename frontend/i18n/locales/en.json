@@ -275,7 +275,8 @@
     "no_bom": "No BOM",
     "materials_filled": "{filled} of {required} materials chosen",
     "repeatable": "Repeatable",
-    "repeatable_hint": "A shoe group can list this part more than once (e.g. Upper Combination #1, #2)"
+    "repeatable_hint": "A shoe group can list this part more than once (e.g. Upper Combination #1, #2)",
+    "colorway": "Colorway"
   },
   "card": {
     "fill_quantities": "Enter Shoe Quantity",

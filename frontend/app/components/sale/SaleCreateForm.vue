@@ -231,7 +231,7 @@ const sizeHeaders = ref([
 const table = reactive({
   headers: [
     { title: t('label.sku'), key: 'product.sku' },
-    { title: t('label.colors'), key: 'product.productColors', minWidth: '140' },
+    { title: t('label.colorway'), key: 'product.productColors', minWidth: '140' },
     {
       title: t('label.product_category'),
       key: 'product.productGroup.productCategory.name',

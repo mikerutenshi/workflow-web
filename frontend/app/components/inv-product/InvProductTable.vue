@@ -312,7 +312,7 @@ type ReadOnlyHeaders = VDataTable['$props']['headers'];
 const headers: ReadOnlyHeaders = [
   // { title: t('label.id'), key: 'id' },
   { title: t('label.sku'), key: 'product.sku' },
-  { title: t('label.colors'), key: 'product.productColors' },
+  { title: t('label.colorway'), key: 'product.productColors' },
   { title: t('label.sizes'), key: 'invProductSizes' },
   { title: t('label.price'), key: 'price' },
   { title: t('label.discount'), key: 'discounts' },
