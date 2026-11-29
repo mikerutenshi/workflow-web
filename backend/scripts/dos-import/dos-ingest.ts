@@ -10,15 +10,15 @@
  *   ... --report <file.csv>   ... --explain <MODEL, e.g. M35401>
  *
  * Production (the backend image contains this file compiled to
- * /app/prisma/dos-ingest.js; the database is only reachable from inside):
+ * /app/scripts/dos-import/dos-ingest.js; the database is only reachable from inside):
  *   1. Deploy the backend image that includes the materials migration.
  *   2. On your machine: npm run dos:extract -- <path to PROGRAM/STOK> --out dos-bom.json
  *   3. Copy it in:  scp dos-bom.json <server>:  then
  *                   docker cp dos-bom.json backend:/app/dos-bom.json
- *   4. Dry run:     docker exec backend node --env-file=.env prisma/dos-ingest.js dos-bom.json --report dos-ingest-report.csv
+ *   4. Dry run:     docker exec backend node --env-file=.env scripts/dos-import/dos-ingest.js dos-bom.json --report dos-ingest-report.csv
  *                   docker cp backend:/app/dos-ingest-report.csv .   (read it)
  *   5. Back up:     docker exec postgres pg_dump -U <user> -Fc <db> > before-dos-ingest.dump
- *   6. Apply:       docker exec backend node --env-file=.env prisma/dos-ingest.js dos-bom.json --apply
+ *   6. Apply:       docker exec backend node --env-file=.env scripts/dos-import/dos-ingest.js dos-bom.json --apply
  *
  * Rules (database side):
  * - A group's BOM comes from all old colorways of its models (letter + number
@@ -35,8 +35,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as fs from 'fs';
 import * as path from 'path';
-import { MaterialUnit, PrismaClient } from '../src/generated/prisma/client';
-import { unitDimension, UNIT_IN_BASE } from '../src/utils/material-unit.util';
+import { MaterialUnit, PrismaClient } from '../../src/generated/prisma/client';
+import {
+  unitDimension,
+  UNIT_IN_BASE,
+} from '../../src/utils/material-unit.util';
 import { DosProduct, validateDosBom } from './dos-bom.types';
 
 // ---------------------------------------------------------------------------
@@ -64,7 +67,7 @@ if (!inputFile || !fs.existsSync(inputFile)) {
 }
 if (!process.env.DATABASE_URL) {
   console.error(
-    'DATABASE_URL is not set. In production run: node --env-file=.env prisma/dos-ingest.js ...; in development use npm run dos:ingest.',
+    'DATABASE_URL is not set. In production run: node --env-file=.env scripts/dos-import/dos-ingest.js ...; in development use npm run dos:ingest.',
   );
   process.exit(1);
 }

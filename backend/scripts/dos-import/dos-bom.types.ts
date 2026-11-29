@@ -12,21 +12,52 @@
 export const DOS_BOM_FORMAT = 'workflow-dos-bom';
 // v3: one material list (all kinds) and generic BOM lines.
 // v4: perSize → isPerSize; one line per non-repeatable part per product.
-export const DOS_BOM_VERSION = 4;
+// v5: Indonesian workshop part names.
+export const DOS_BOM_VERSION = 5;
 
-// Parts a shoe group may list more than once (Part.isRepeatable, as seeded in
-// the add_materials migration). Every other part gets one line per product.
-export const REPEATABLE_PARTS = new Set([
-  'Upper Combination',
-  'Lining',
-  'Padding',
-  'Buckle', // right + left (KN / KR) are separate materials
-  'Label',
-  'Logo',
-  'Shoe Box', // e.g. a carton slip next to the box
-  'Accessory',
-  'Thread',
-  'Packing',
+// Part names as seeded in the add_materials migration (Settings → Parts).
+// The import refers to parts by these names, so keep them in sync.
+export const PART = {
+  upperPrimary: 'Upper Utama', // Upper Primary
+  upperCombination: 'Upper Kombinasi', // Upper Combination
+  lining: 'Lapis', // Lining
+  padding: 'Busa', // Padding
+  heelCounter: 'Penguat Tumit', // Heel Counter
+  toePuff: 'Penguat Ujung', // Toe Puff
+  sockLiner: 'Sock', // Sock Liner
+  insoleBoard: 'Insole Board', // Insole Board
+  outsole: 'Sol', // Outsole
+  heel: 'Hak', // Heel
+  last: 'Last', // Shoe Last
+  shank: 'Tamsin', // Shank
+  eyelets: 'Mata Itik', // Eyelets
+  hook: 'Kait', // Hook
+  buckle: 'Gesper', // Buckle
+  laces: 'Tali Sepatu', // Laces
+  elastic: 'Elastis', // Elastic
+  velcro: 'Velcro', // Velcro
+  zipper: 'Seleting', // Zipper
+  label: 'Label', // Label
+  logo: 'Logo', // Logo
+  shoeBox: 'Dus', // Shoe Box
+  thread: 'Benang', // Thread
+  packing: 'Packing', // Packing
+  accessory: 'Aksesoris', // Accessory
+} as const;
+
+// Parts a shoe group may list more than once (Part.isRepeatable, as seeded).
+// Every other part gets one line per product.
+export const REPEATABLE_PARTS = new Set<string>([
+  PART.upperCombination,
+  PART.lining,
+  PART.padding,
+  PART.buckle, // right + left (KN / KR) are separate materials
+  PART.label,
+  PART.logo,
+  PART.shoeBox, // e.g. a carton slip next to the box
+  PART.thread,
+  PART.packing,
+  PART.accessory,
 ]);
 
 export const DOS_UNITS = [

@@ -187,13 +187,13 @@ model MaterialToPart {
   part              Part            @relation(fields: [partId], references: [id], onDelete: Cascade)
 }
 
-// Editable list of shoe parts (Upper Primary, Lining, Outsole, Eyelets...).
+// Editable list of shoe parts (Upper Utama, Lapis, Sol, Mata Itik...).
 model Part {
   id                Int             @id @default(autoincrement())
   name              String          @unique
   order             Int             @default(0)
-  // Can a shoe group list this part more than once (Upper Combination #1, #2)?
-  // Otherwise one line per group (Outsole, Shoe Last...).
+  // Can a shoe group list this part more than once (Upper Kombinasi #1, #2)?
+  // Otherwise one line per group (Sol, Last...).
   isRepeatable      Boolean         @default(false)
 
   partProductGroups PartToProductGroup[]

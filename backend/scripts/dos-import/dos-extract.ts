@@ -28,6 +28,7 @@ import * as path from 'path';
 import {
   DOS_BOM_FORMAT,
   DOS_BOM_VERSION,
+  PART,
   REPEATABLE_PARTS,
   DosBomFile,
   DosLine,
@@ -191,23 +192,23 @@ const LEATHER_TYPES = new Set(['101', '102']);
 const LINING_TYPE = '204';
 const PACKING_TYPE = '601';
 const HEEL_TYPE = '302';
-const UPPER_PARTS = ['Upper Primary', 'Upper Combination'];
-const STIFFENER_PARTS = ['Heel Counter', 'Toe Puff', 'Insole Board'];
+const UPPER_PARTS = [PART.upperPrimary, PART.upperCombination];
+const STIFFENER_PARTS = [PART.heelCounter, PART.toePuff, PART.insoleBoard];
 const NAME_PARTS: [RegExp, string][] = [
-  [/^(DUS|CARTON|KARTON)\b/, 'Shoe Box'],
-  [/^LABEL\b/, 'Label'],
-  [/^LOGO\b/, 'Logo'],
-  [/^(TS[.\s]|TALI\b)/, 'Laces'],
-  [/^(MI[.\s]|EYELET)/, 'Eyelets'],
-  [/^GESPER\b/, 'Buckle'],
-  [/^KAIT\b|(^|[-\s.])HK\b/, 'Hook'],
-  [/^ELASTI[KC]\b/, 'Elastic'],
-  [/^(VELCRO|MAGIC ?TAPE)\b/, 'Velcro'],
-  [/^S(E)?LETING\b/, 'Zipper'],
-  [/^TAM[ZS]IN\b/, 'Shank'],
-  [/^BUSA\b|INSOL BUSA/, 'Padding'],
-  [/FULL ?SOCK|HALF INSOLE|CUP INSOLE/, 'Sock Liner'],
-  [/^BENANG\b/, 'Thread'],
+  [/^(DUS|CARTON|KARTON)\b/, PART.shoeBox],
+  [/^LABEL\b/, PART.label],
+  [/^LOGO\b/, PART.logo],
+  [/^(TS[.\s]|TALI\b)/, PART.laces],
+  [/^(MI[.\s]|EYELET)/, PART.eyelets],
+  [/^GESPER\b/, PART.buckle],
+  [/^KAIT\b|(^|[-\s.])HK\b/, PART.hook],
+  [/^ELASTI[KC]\b/, PART.elastic],
+  [/^(VELCRO|MAGIC ?TAPE)\b/, PART.velcro],
+  [/^S(E)?LETING\b/, PART.zipper],
+  [/^TAM[ZS]IN\b/, PART.shank],
+  [/^BUSA\b|INSOL BUSA/, PART.padding],
+  [/FULL ?SOCK|HALF INSOLE|CUP INSOLE/, PART.sockLiner],
+  [/^BENANG\b/, PART.thread],
 ];
 const isLiningName = (name: string) =>
   /LAPIS|LINING|LINNING|AIRMESH|BLACU/.test(name);
@@ -229,7 +230,7 @@ function classify(raw: {
   const name = raw.name.toUpperCase();
   // Lining by type (204) or by name, even when typed as leather.
   if (raw.type === LINING_TYPE || isLiningName(name))
-    return { group: 'lining', parts: ['Lining'], unitType: LINING_TYPE };
+    return { group: 'lining', parts: [PART.lining], unitType: LINING_TYPE };
   if (/TEXON|BONTEX/.test(name))
     return { group: 'other', parts: STIFFENER_PARTS, unitType: raw.type };
   const leather =
@@ -248,9 +249,9 @@ function classify(raw: {
       return { group: 'other', parts: [part], unitType: raw.type };
   }
   if (raw.type === PACKING_TYPE)
-    return { group: 'other', parts: ['Packing'], unitType: raw.type };
+    return { group: 'other', parts: [PART.packing], unitType: raw.type };
   fallbacks.push(raw.name);
-  return { group: 'other', parts: ['Accessory'], unitType: raw.type };
+  return { group: 'other', parts: [PART.accessory], unitType: raw.type };
 }
 
 // ---------------------------------------------------------------------------
@@ -360,7 +361,7 @@ function toEntry(m: OldMaterial, source: string): Entry {
   if (source !== 'master')
     issue('material-from-stock-table', m.code, m.name, `named from ${source}`);
   let { unit, perPair } = { perPair: false, ...mapped };
-  if (c.parts[0] === 'Shank') {
+  if (c.parts[0] === PART.shank) {
     // The old program says cm, but a shank is one piece per shoe: 2 per pair.
     if (unit !== 'PIECE')
       issue(
@@ -402,7 +403,7 @@ for (const m of masters.values()) toEntry(m, 'master');
 const soles = new Map<string, Entry>();
 for (const r of readDbf('BAHANSOL')) {
   if (!r.KODE_SOL || soles.has(r.KODE_SOL)) continue;
-  const part = r.KODE_JENIS === HEEL_TYPE ? 'Heel' : 'Outsole';
+  const part = r.KODE_JENIS === HEEL_TYPE ? PART.heel : PART.outsole;
   soles.set(r.KODE_SOL, {
     code: r.KODE_SOL,
     label: r.KODE_SOL,
@@ -430,7 +431,7 @@ for (const r of standars) {
       perPair: false,
       isPerSize: true,
       group: 'other',
-      parts: ['Shoe Last'],
+      parts: [PART.last],
     });
   }
 }
@@ -607,12 +608,12 @@ for (const r of readDbf('BARANG')) {
     .filter((l) => l.entry.group === 'upper')
     .sort(byAreaThenQty);
   upper.forEach((l, i) =>
-    push(i === 0 ? 'Upper Primary' : 'Upper Combination', l),
+    push(i === 0 ? PART.upperPrimary : PART.upperCombination, l),
   );
   raw
     .filter((l) => l.entry.group === 'lining')
     .sort(byAreaThenQty)
-    .forEach((l) => push('Lining', l));
+    .forEach((l) => push(PART.lining, l));
   const others = raw.filter((l) => l.entry.group === 'other');
   for (const part of [...new Set(others.map((l) => l.entry.parts[0]))]) {
     others
