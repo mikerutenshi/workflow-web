@@ -37,6 +37,7 @@ import {
   DosUnit,
   validateDosBom,
 } from './dos-bom.types';
+import { collapseSingleLines } from './dos-collapse';
 
 // ---------------------------------------------------------------------------
 // Arguments
@@ -629,55 +630,18 @@ for (const r of readDbf('BARANG')) {
     lines,
   });
 }
-// One line per non-repeatable part. The old data repeats some (STANDARS has
-// double rows for 142 products, a sole may sit in both STANDAR and STANDARS,
-// and FULLSOCK sizes were separate lines). Identical lines merge; when they
-// differ, keep the material the model's other colorways use most (ties: the
-// first line) and report the dropped ones.
-let singleMerged = 0;
-{
-  const usage = new Map<string, Map<string, number>>(); // model|part → material → products
-  for (const p of products) {
-    const seen = new Set<string>();
-    for (const [part, material] of p.lines) {
-      if (REPEATABLE_PARTS.has(part)) continue;
-      if (seen.has(`${part}|${material}`)) continue; // count each product once
-      seen.add(`${part}|${material}`);
-      const key = `${p.model}|${part}`;
-      const counts = usage.get(key) ?? new Map<string, number>();
-      counts.set(material, (counts.get(material) ?? 0) + 1);
-      usage.set(key, counts);
-    }
-  }
-  for (const p of products) {
-    const byPart = new Map<string, DosLine[]>();
-    for (const line of p.lines)
-      byPart.set(line[0], [...(byPart.get(line[0]) ?? []), line]);
-    const kept: DosLine[] = [];
-    for (const [part, lines] of byPart) {
-      if (REPEATABLE_PARTS.has(part) || lines.length === 1) {
-        kept.push(...lines);
-        continue;
-      }
-      singleMerged++;
-      const counts = usage.get(`${p.model}|${part}`)!;
-      const best = lines.reduce((a, b) =>
-        (counts.get(b[1]) ?? 0) > (counts.get(a[1]) ?? 0) ? b : a,
-      );
-      kept.push(best);
-      const dropped = [...new Set(lines.map((l) => l[1]))].filter(
-        (m) => m !== best[1],
-      );
-      if (dropped.length)
-        issue(
-          'single-line-alternatives',
-          p.oldCode,
-          `${p.name} ${part}`,
-          `kept ${best[1]}; dropped ${dropped.join(', ')}`,
-        );
-    }
-    p.lines = kept;
-  }
+// One line per non-repeatable part; see collapseSingleLines.
+const { merged: singleMerged, drops } = collapseSingleLines(
+  products,
+  REPEATABLE_PARTS,
+);
+for (const d of drops) {
+  issue(
+    'single-line-alternatives',
+    d.oldCode,
+    `${d.name} ${d.part}`,
+    `kept ${d.kept}; dropped ${d.dropped.join(', ')}`,
+  );
 }
 
 if (unparsedNames) {

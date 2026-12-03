@@ -28,6 +28,10 @@ npm run test:e2e          # jest --config ./test/jest-e2e.json
 
 Run a single backend test: `npx jest path/to/file.spec.ts` (or `npx jest -t "test name"`).
 
+Tests:
+- **Unit** (`npm test`): `*.spec.ts` under `src/` and `scripts/`, no database. Keep rules testable by extracting them as pure functions (e.g. `utils/part-order.util.ts`, `scripts/dos-import/dos-collapse.ts`).
+- **e2e** (`npm run test:e2e`): `test/*.e2e-spec.ts` boot the full `AppModule` and call `/graphql` via supertest, signed in through `signIn(app, clearanceLevel)` in `test/utils.ts`. They run against a separate database configured in the gitignored `backend/.env.test` (`DATABASE_URL=…/workflow_test`, `JWT=…`). The global setup creates the database if it's missing and runs `prisma migrate deploy`, so a new migration is picked up automatically. Each test truncates every table (`resetDatabase`), and `test/env.ts` refuses any database whose name doesn't end in `_test`. `graphql-upload` (ESM-only) is mapped to a stub scalar in `test/jest-e2e.json`, so uploads aren't e2e-testable as-is.
+
 Prisma / database (all commands load `.env.development` via `dotenv-cli` unless noted):
 
 ```bash

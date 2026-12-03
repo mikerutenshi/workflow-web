@@ -38,6 +38,8 @@ if (currentEnv == 'production') {
   envFilePath = '.env.staging';
 } else if (currentEnv == 'development') {
   envFilePath = '.env.development';
+} else if (currentEnv == 'test') {
+  envFilePath = '.env.test';
 } else {
   envFilePath = '.env';
 }

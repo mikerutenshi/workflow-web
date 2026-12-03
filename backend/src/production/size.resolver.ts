@@ -1,7 +1,7 @@
 import { Size } from '@/models/size.model';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ParseIntPipe, UseGuards } from '@nestjs/common';
-import { SizeCreateDto } from './dto/size-create-dto.js';
+import { SizeCreateDto } from './dto/size-create-dto';
 import { SizeService } from './size.service';
 import { AuthGuard } from '@/guards/auth.guard';
 import { RoleGuard } from '@/guards/role.guard';

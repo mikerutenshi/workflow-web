@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { Part } from '@/models/part.model';
 import { PrismaService } from '@/prisma/prisma.service';
+import { partOrderChanges } from '@/utils/part-order.util';
 import { Injectable } from '@nestjs/common';
 import { PartCreateDto } from './dto/part-create.dto';
 
@@ -30,8 +31,7 @@ async function assertNotRepeated(
 export class PartService {
   constructor(private prisma: PrismaService) {}
 
-  // `order` is a part's position, kept as 1…n without gaps. Saving a part at
-  // position k moves it there and shifts the parts in between by one; no
+  // Saving a part at position k moves it there (see partOrderChanges); no
   // position means the end (on create) or where it is (on update).
   private async placePart(
     tx: Prisma.TransactionClient,
@@ -44,20 +44,11 @@ export class PartService {
       select: { id: true, order: true },
       orderBy: [{ order: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });
-    const ids = parts.map((p) => p.id);
-    if (id !== null && position != null) {
-      ids.splice(ids.indexOf(id), 1);
-      const index = Math.min(Math.max(position - 1, 0), ids.length);
-      ids.splice(index, 0, id);
-    }
-    const current = new Map(parts.map((p) => [p.id, p.order]));
-    for (const [index, partId] of ids.entries()) {
-      if (current.get(partId) !== index + 1) {
-        await tx.part.update({
-          where: { id: partId },
-          data: { order: index + 1 },
-        });
-      }
+    for (const change of partOrderChanges(parts, id, position)) {
+      await tx.part.update({
+        where: { id: change.id },
+        data: { order: change.order },
+      });
     }
   }
 
