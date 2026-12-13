@@ -9,6 +9,86 @@
         </v-col>
       </v-row>
 
+      <!-- What the run is made for decides how the shoe is chosen: from an
+           open purchase order line, or typed in for stock. -->
+      <v-tabs
+        :model-value="source"
+        @update:model-value="(v) => switchSource(v as Source)"
+        color="primary"
+        grow
+        class="mb-4"
+      >
+        <v-tab value="po" :prepend-icon="mdiCartOutline">{{
+          $t('label.work_source_po')
+        }}</v-tab>
+        <v-tab value="stock" :prepend-icon="mdiWarehouse">{{
+          $t('label.work_source_stock')
+        }}</v-tab>
+      </v-tabs>
+
+      <v-tabs-window :model-value="source">
+        <v-tabs-window-item value="po">
+          <v-autocomplete
+            :label="$t('label.purchase_order_line')"
+            :hint="
+              poLineItems.length
+                ? $t('label.po_line_search_hint')
+                : $t('label.no_open_po_lines')
+            "
+            persistent-hint
+            auto-select-first
+            item-value="id"
+            item-title="title"
+            :items="poLineItems"
+            :custom-filter="filterPoLine"
+            :loading="isFetchingPos"
+            :model-value="purchaseOrderItemId.value.value"
+            :error-messages="
+              purchaseOrderItemId.errorMessage.value ||
+              (source === 'po' ? productId.errorMessage.value : undefined)
+            "
+            @update:model-value="pickPoLine"
+          >
+            <template v-slot:item="{ props, item }">
+              <v-list-item
+                v-bind="props"
+                :subtitle="item.subtitle"
+              ></v-list-item>
+            </template>
+          </v-autocomplete>
+        </v-tabs-window-item>
+
+        <v-tabs-window-item value="stock">
+          <v-autocomplete
+            :label="$t('label.product')"
+            auto-select-first
+            item-value="id"
+            item-title="sku"
+            :items="productsData?.getProducts"
+            :loading="isFetchingProducts"
+            v-model="productId.value.value"
+            :error-messages="productId.errorMessage.value"
+          >
+            <template v-slot:item="{ props, item }">
+              <v-list-item
+                v-bind="props"
+                :title="item.sku"
+                :subtitle="
+                  [
+                    item.productGroup.productCategory.name,
+                    $t(renderGender(item.productGroup.productCategory.gender)),
+                    item.productGroup.name,
+                  ]
+                    .filter(Boolean)
+                    .join(' | ')
+                "
+              >
+              </v-list-item>
+            </template>
+          </v-autocomplete>
+        </v-tabs-window-item>
+      </v-tabs-window>
+
       <ActionPickDate
         v-model="date.value.value"
         :error-messages="date.errorMessage.value"
@@ -23,34 +103,6 @@
         :loading="isFetchingOrderNo"
         clearable
       ></v-text-field>
-
-      <v-autocomplete
-        :label="$t('label.product')"
-        auto-select-first
-        item-value="id"
-        item-title="sku"
-        :items="productsData?.getProducts"
-        :loading="isFetchingProducts"
-        v-model="productId.value.value"
-        :error-messages="productId.errorMessage.value"
-      >
-        <template v-slot:item="{ props, item }">
-          <v-list-item
-            v-bind="props"
-            :title="item.sku"
-            :subtitle="
-              [
-                item.productGroup.productCategory.name,
-                $t(renderGender(item.productGroup.productCategory.gender)),
-                item.productGroup.name,
-              ]
-                .filter(Boolean)
-                .join(' | ')
-            "
-          >
-          </v-list-item>
-        </template>
-      </v-autocomplete>
 
       <v-select
         :label="$t('label.select_sizes')"
@@ -222,7 +274,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiPencil, mdiPlus } from '@mdi/js';
+import { mdiCartOutline, mdiPencil, mdiPlus, mdiWarehouse } from '@mdi/js';
 import { useAuthStore } from '#imports';
 import dayjs from 'dayjs';
 import { useMutation, useQuery } from 'villus';
@@ -234,7 +286,9 @@ import {
   GetProductsDocument,
   GetSizesDocument,
   GetTagsDocument,
+  GetPurchaseOrdersDocument,
   GetWorkDocument,
+  PoStatus,
   UpdateWorkDocument,
   type Size,
   type TagFragment,
@@ -244,6 +298,10 @@ import { WorkSchema } from '~/validation/schema';
 const { t } = useI18n();
 const props = defineProps({
   workId: {
+    type: String,
+  },
+  // Open the form for this purchase order line (from the PO's own form).
+  purchaseOrderItemId: {
     type: String,
   },
 });
@@ -353,7 +411,7 @@ const {
   isFetching: isCreating,
   error: createError,
 } = useMutation(CreateWorkDocument, {
-  refetchTags: [CACHE_WORKS],
+  refetchTags: [CACHE_WORKS, CACHE_PURCHASE_ORDERS, CACHE_PURCHASE_ORDER],
   onData() {
     emit('form-submit');
     snack.show(t('status.saved'), SnackColor.Success);
@@ -364,7 +422,12 @@ const {
   isFetching: isUpdating,
   error: updateError,
 } = useMutation(UpdateWorkDocument, {
-  refetchTags: [CACHE_WORK, CACHE_WORKS],
+  refetchTags: [
+    CACHE_WORK,
+    CACHE_WORKS,
+    CACHE_PURCHASE_ORDERS,
+    CACHE_PURCHASE_ORDER,
+  ],
   onData() {
     emit('form-submit');
     snack.show(t('status.saved'), SnackColor.Success);
@@ -405,7 +468,93 @@ const {
   fetchOnMount: false,
 });
 const note = useField('note');
+const purchaseOrderItemId = useField<string | null>('purchaseOrderItemId');
 const { fields, push, remove, replace } = useFieldArray('workSizes');
+
+// Pairs of a PO size not yet in any work order. Not 'remaining', which is
+// ordered minus produced: that would offer pairs already being made again.
+const toPlan = (s: { quantity: number; planned: number }) =>
+  Math.max(0, s.quantity - s.planned);
+
+// Purchase order lines this run can be made for: lines of open orders with
+// pairs not yet in a work order. The line this work is already linked to stays
+// listed even once it's fully planned or its order has closed.
+const { data: posData, isFetching: isFetchingPos } = useQuery({
+  query: GetPurchaseOrdersDocument,
+  tags: [CACHE_PURCHASE_ORDERS],
+});
+const poLines = computed(() =>
+  (posData.value?.getPurchaseOrders ?? []).flatMap((po) =>
+    po.items
+      .filter((item) =>
+        item.id === purchaseOrderItemId.value.value
+          ? po.status !== PoStatus.Canceled
+          : po.status === PoStatus.Open &&
+            item.itemSizes.some((s) => toPlan(s) > 0),
+      )
+      .map((item) => ({ po, item })),
+  ),
+);
+const poLineItems = computed(() =>
+  poLines.value.map(({ po, item }) => {
+    const ordered = item.itemSizes.reduce((n, s) => n + s.quantity, 0);
+    const remaining = item.itemSizes.reduce((n, s) => n + toPlan(s), 0);
+    return {
+      id: item.id,
+      title: `${po.poNo} · ${po.customer.name} · ${item.product.sku}`,
+      subtitle: t('label.po_line_summary', {
+        sizes: item.itemSizes
+          .map((s) => `${s.size.eu}×${s.quantity}`)
+          .join(' '),
+        ordered,
+        remaining,
+      }),
+      // Searched by PO no., customer, the customer's own PO no. and SKU.
+      search: [po.poNo, po.customer.name, po.customerRef, item.product.sku]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    };
+  }),
+);
+function filterPoLine(
+  _value: string,
+  query: string,
+  item?: { raw: { search: string } },
+) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.every((w) => !!item?.raw.search.includes(w));
+}
+
+type Source = 'po' | 'stock';
+const source = ref<Source>(props.workId || route.params.id ? 'stock' : 'po');
+
+// Switching tabs drops what belonged to the other way of choosing: the PO
+// link always, and the shoe too when moving to a PO (the line brings its own).
+function switchSource(next: Source) {
+  if (next === source.value) return;
+  source.value = next;
+  purchaseOrderItemId.setValue(null);
+  workSizes.value = [];
+  if (next === 'po') productId.setValue(undefined);
+}
+
+// Picking a line sets the shoe and fills in the sizes not yet planned.
+async function pickPoLine(id: string | null) {
+  purchaseOrderItemId.setValue(id);
+  const line = poLines.value.find(({ item }) => item.id === id)?.item;
+  if (!line) return;
+  productId.setValue(line.productId);
+  // Let the product watcher reset the sizes first, then fill them in.
+  await nextTick();
+  const open = line.itemSizes.filter((s) => toPlan(s) > 0);
+  workSizes.value = open.map((s) => ({ ...s.size }));
+  await nextTick();
+  for (const s of open) {
+    const row = sizeQuantities.find((q) => q.id === s.sizeId);
+    if (row) row.quantity = toPlan(s);
+  }
+}
 
 const isShowSizeQuantities = ref(false);
 const isSizesDisabled = ref(true);
@@ -442,7 +591,9 @@ if (workId.value) {
         date: work.date,
         orderNo: work.orderNo,
         productId: work.productId,
+        purchaseOrderItemId: work.purchaseOrderItemId ?? null,
       });
+      source.value = work.purchaseOrderItemId ? 'po' : 'stock';
       workSizes.value = work.workSizes.map((item) => ({
         id: item.size.id,
         eu: item.size.eu,
@@ -479,6 +630,13 @@ watch(
     } else if ((newId && oldId) || (newId && oldId == null)) {
       isSizesDisabled.value = false;
       workSizes.value = [];
+      // A PO line belongs to one product; drop the link if the shoe changed.
+      const linked = poLines.value.find(
+        ({ item }) => item.id === purchaseOrderItemId.value.value,
+      );
+      if (linked && linked.item.productId !== newId) {
+        purchaseOrderItemId.setValue(null);
+      }
     } else {
       isSizesDisabled.value = true;
     }
@@ -524,4 +682,17 @@ watch(date.value, (newDate) => {
     generateOrderNo({ variables: { date: date.value.value } });
   }
 });
+
+// Opened from a purchase order line: preselect it once the lines are loaded.
+let presetDone = false;
+watch(
+  poLines,
+  (lines) => {
+    const id = props.purchaseOrderItemId;
+    if (presetDone || !id || !lines.some(({ item }) => item.id === id)) return;
+    presetDone = true;
+    pickPoLine(id);
+  },
+  { immediate: true },
+);
 </script>

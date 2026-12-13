@@ -18,6 +18,14 @@
             <h2>{{ $t('label.pairs', totalQuantitySold) }}</h2>
           </div>
         </v-col>
+        <v-col class="d-flex flex-column align-center justify-end">
+          <div
+            class="d-flex flex-column align-start justify-space-between flex-grow-1"
+          >
+            <p>{{ $t('label.total_sales_value') }}</p>
+            <h2>{{ formatRupiah(totalAmountSold) }}</h2>
+          </div>
+        </v-col>
       </v-row>
     </v-card-text>
   </v-card>
@@ -79,6 +87,9 @@
           {{ $t(renderGender(item.gender)) }}
         </template>
 
+        <template v-slot:item.totalAmount="{ item }">
+          {{ formatRupiah(item.totalAmount) }}
+        </template>
         <template v-slot:item.totalQuantity="{ item }">
           {{ $t('label.pairs', item.totalQuantity) }}
         </template>
@@ -137,6 +148,7 @@ const table = reactive({
     { title: t('label.product_category'), key: 'productCategoryName' },
     { title: t('label.gender'), key: 'gender' },
     { title: t('label.quantity'), key: 'totalQuantity', align: 'end' },
+    { title: t('label.amount'), key: 'totalAmount', align: 'end' },
   ] as const,
 });
 
@@ -159,6 +171,15 @@ const totalQuantitySold = computed(() => {
     ) ?? 0
   );
 });
+
+// Net value from the prices frozen on each sale line.
+const totalAmountSold = computed(
+  () =>
+    data.value?.getSalePerformance.reduce(
+      (sum, item) => sum + item.totalAmount,
+      0,
+    ) ?? 0,
+);
 
 function manageDates(newDates: string[] | string) {
   Object.assign(form, toDateRange(newDates));

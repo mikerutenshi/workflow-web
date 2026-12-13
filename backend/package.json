@@ -25,6 +25,8 @@
     "db:seed:print-demo": "dotenv -e .env.development -- ts-node prisma/seed-print-demo.ts",
     "dos:extract": "ts-node scripts/dos-import/dos-extract.ts",
     "dos:ingest": "dotenv -e .env.development -- ts-node scripts/dos-import/dos-ingest.ts",
+    "dos:ingest-customers": "dotenv -e .env.development -- ts-node scripts/dos-import/dos-ingest-customers.ts",
+    "sale:backfill-prices": "dotenv -e .env.development -- ts-node -r tsconfig-paths/register scripts/backfill-sale-prices.ts",
     "migrate:diff": "dotenv -e .env.development -- prisma migrate diff --from-schema prisma/schema.prisma --to-migrations prisma/migrations --script > down.sql",
     "migrate:dev": "dotenv -e .env.development -- prisma migrate dev --name ${name}",
     "migrate:deploy": "prisma migrate deploy"

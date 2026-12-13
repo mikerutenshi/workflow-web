@@ -133,6 +133,7 @@ model Product {
   invTrfItems         InvTrfItem[]
   invAdjItems         InvAdjItem[]
   productMaterials    MaterialToProduct[]
+  purchaseOrderItems  PurchaseOrderItem[]
 
   productGroup        ProductGroup    @relation(fields: [productGroupId], references: [id])
 }
@@ -294,8 +295,15 @@ model Work {
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
+  // The customer order this run is made for; null for stock production.
+  // Its product must equal the PO line's (checked in WorkService).
+  purchaseOrderItemId Int?
+
   product           Product         @relation(fields: [productId], references: [id])
   invTrf            InvTrf?
+  purchaseOrderItem PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: SetNull)
+
+  @@index([purchaseOrderItemId])
 }
 
 model Task {
@@ -331,6 +339,7 @@ model Size {
   sizeSaleItems       SaleItemToSize[]
   sizeInvTxs          InvTxToSize[]
   sizeInvAdjItems     InvAdjItemToSize[]
+  sizePurchaseOrderItems PurchaseOrderItemToSize[]
 
   @@unique([eu, gender])
   @@unique([us, gender])
@@ -568,14 +577,22 @@ model InvTxToSize {
   size              Size            @relation(fields: [sizeId], references: [id])
 }
 
+// Belongs to exactly one inventory or one customer. The migration
+// add_customers_and_purchase_orders adds the CHECK constraint
+// "PriceFormula_one_owner" (num_nonnulls(invId, customerId) = 1), which
+// Prisma can't express here.
 model PriceFormula {
   id                Int             @id @default(autoincrement())
   multiplier        Decimal?        @db.Decimal(3,2)
   offset            Int?
+  // For an inventory: the store's discount chain. For a customer: the
+  // discounts the customer gets, the default for new purchase order lines.
   profitMargins     Decimal[]       @db.Decimal(5,4)
-  invId             Int             @unique
+  invId             Int?            @unique
+  customerId        Int?            @unique
 
-  inventory         Inventory       @relation(fields: [invId], references: [id], onDelete: Cascade)
+  inventory         Inventory?      @relation(fields: [invId], references: [id], onDelete: Cascade)
+  customer          Customer?       @relation(fields: [customerId], references: [id], onDelete: Cascade)
 }
 
 model Sale {
@@ -600,6 +617,10 @@ model SaleItem {
   invId             Int
   productId         Int
   saleItemSizes     SaleItemToSize[]
+  // Frozen on save, like a purchase order line: the store's price per pair
+  // before discounts (null when the group has no MSRP), and its discounts.
+  price             Int?
+  discounts         Decimal[]       @db.Decimal(5,4)
 
   sale              Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
   invProduct        InvToProduct    @relation(fields: [productId, invId], references: [productId, invId])
@@ -625,33 +646,91 @@ model InvToUser {
   user              User            @relation(fields: [userId], references: [id])
 }
 
-// model Client {
-//   id                Int             @id @default(autoincrement())
-//   name              String
-//   address           String
-//   city              String
-//   province          String
-//   pic               String
-//   phone             String
-//   email             String          
+// A shop that orders from us. Imported once from the old DOS program
+// (customers with at least one order); new ones are added in the app.
+model Customer {
+  id                Int             @id @default(autoincrement())
+  name              String          @unique
+  address           String?
+  // A Cities enum value (checked in the DTO, like Inventory.city).
+  city              String?
+  // Below city level, free text: Gombong, Cipanas, Lembang...
+  town              String?
+  phone             String?
+  note              String?
+  // Hidden from pickers. A customer with purchase orders can't be deleted.
+  archived          Boolean         @default(false)
 
-//   createdBy         Int
-//   updatedBy         Int?
-//   createdAt         DateTime        @default(now())
-//   updatedAt         DateTime        @updatedAt
+  createdBy         Int
+  updatedBy         Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
-//   salesmanId        Int
-//   salesman          Salesman        @relation(fields: [salesmanId], references: [id])
-// }
+  priceFormula      PriceFormula?
+  purchaseOrders    PurchaseOrder[]
+}
 
-// model Salesman {
-//   id                Int             @id @default(autoincrement())
-//   firstName         String
-//   lastName          String?
-//   phone             String
-//   email             String          @unique
-//   invId             Int
+// OPEN until someone closes or cancels it. How much is produced is computed
+// from the linked work orders, not stored.
+enum PoStatus {
+  OPEN
+  CLOSED
+  CANCELED
+}
 
-//   clients           Client[]
-//   inventory         Inventory       @relation(fields: [invId], references: [id])
-// }
+// A customer's order (the old program's "order jual").
+model PurchaseOrder {
+  id                Int             @id @default(autoincrement())
+  poNo              String          @unique   // ORD-261209-0001, generated
+  customerRef       String?                   // the customer's own PO number
+  customerId        Int
+  date              DateTime                  // order date
+  dueDate           DateTime?                 // requested delivery
+  status            PoStatus        @default(OPEN)
+  closeReason       String?                   // why it was closed before fully produced
+  note              String?
+
+  createdBy         Int
+  updatedBy         Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  items             PurchaseOrderItem[]
+  customer          Customer        @relation(fields: [customerId], references: [id])
+
+  @@index([customerId])
+  @@index([date(sort: Desc)])
+}
+
+// One colorway on a purchase order, with quantities per size.
+model PurchaseOrderItem {
+  id                Int             @id @default(autoincrement())
+  purchaseOrderId   Int
+  productId         Int
+  // Per pair, computed when the line is saved (computePrice from the group's
+  // MSRP and the customer's formula) and kept, so a later MSRP change doesn't
+  // rewrite the order. Null when the group has no MSRP.
+  price             Int?
+  // Discount chain on price; defaults to the customer's profitMargins.
+  discounts         Decimal[]       @db.Decimal(5,4)
+
+  @@unique([purchaseOrderId, productId])
+  @@index([productId])
+
+  itemSizes         PurchaseOrderItemToSize[]
+  works             Work[]
+
+  purchaseOrder     PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product           Product         @relation(fields: [productId], references: [id])
+}
+
+model PurchaseOrderItemToSize {
+  @@id([purchaseOrderItemId, sizeId])
+  purchaseOrderItemId Int
+  sizeId            Int
+
+  quantity          Int
+
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Cascade)
+  size              Size            @relation(fields: [sizeId], references: [id])
+}

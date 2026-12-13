@@ -32,7 +32,9 @@
     "inventory_adjustments": "Panyaluyuan Stok",
     "setting_parts": "Bagian",
     "setting_materials": "Bahan",
-    "setting_product_groups": "Grup Sapatu"
+    "setting_product_groups": "Grup Sapatu",
+    "purchase_orders": "Pesenan Palanggan",
+    "setting_customers": "Palanggan"
   },
   "page": {
     "artisan_create": "Nyieun Pangrajin Anyar",
@@ -96,7 +98,13 @@
     "part_edit": "Ngarobah Bagian",
     "setting_materials": "Setelan Bahan",
     "material_create": "Nyieun Bahan Anyar",
-    "material_edit": "Ngarobah Bahan"
+    "material_edit": "Ngarobah Bahan",
+    "purchase_orders": "Pesenan Palanggan",
+    "purchase_order_create": "Nyieun Pesenan",
+    "purchase_order_edit": "Pesenan",
+    "setting_customers": "Palanggan",
+    "customer_create": "Nambah Palanggan",
+    "customer_edit": "Ngarobah Palanggan"
   },
   "btn": {
     "setting-products": "Sapatu Anyar",
@@ -125,7 +133,7 @@
     "add_discount": "Tambah Diskon",
     "add_profit_margin": "Tambah Margin Kauntungan",
     "inv_product_edit_disc": "Ngarobah Diskon",
-    "add_to_inventory": "Tambahkeun kana Inventaris",
+    "add_to_inventory": "Tambahkeun kana Inventaris Pabrik",
     "register": "Daptar",
     "inv-adjs": "Panyaluyuan Stok Anyar",
     "add_counted_item": "Tambah Sapatu nu Diitung",
@@ -135,7 +143,14 @@
     "clear": "Kosongkeun",
     "setting-materials": "Bahan Anyar",
     "add_bom_line": "Tambah Baris",
-    "setting-product-groups": "Grup Sapatu Anyar"
+    "setting-product-groups": "Grup Sapatu Anyar",
+    "purchase-orders": "Pesenan Anyar",
+    "setting-customers": "Nambah Palanggan",
+    "cancel_order": "Batalkeun Pesenan",
+    "close_order": "Tutup Pesenan",
+    "reopen_order": "Buka Deui",
+    "make_work_order": "Jieun SPK",
+    "close_short": "Tutup samemeh réngsé"
   },
   "label": {
     "id": "ID",
@@ -162,7 +177,7 @@
     "all_tags": "Sadaya Label",
     "archived": "Diarsipkeun",
     "show_archived": "Tembongkeun Arsip",
-    "hide_zero_qty": "Umpetkeun Stok Kosong",
+    "show_zero_qty": "Témbongkeun Stok Kosong",
     "select_jobs": "Pilih Pakasaban",
     "gender": "Segmen",
     "colors": "Warna",
@@ -276,7 +291,48 @@
     "materials_filled": "{filled} tina {required} bahan parantos dipilih",
     "repeatable": "Tiasa diulang",
     "repeatable_hint": "Hiji grup sapatu tiasa nganggo bagian ieu langkung ti sakali (contona Upper Kombinasi #1, #2)",
-    "colorway": "Kombinasi Warna"
+    "colorway": "Kombinasi Warna",
+    "all": "Sadayana",
+    "amount": "Nilai",
+    "produced": "Réngsé Produksi",
+    "customer": "Palanggan",
+    "customer_ref": "No. PO Palanggan",
+    "phone": "Telepon",
+    "town": "Kota Leutik / Kacamatan",
+    "town_hint": "Di handapeun kota/kabupaten, conto Gombong, Lembang",
+    "price_formula": "Rumus Harga",
+    "customer_price_formula": "Rumus Harga Palanggan",
+    "customer_price_formula_hint": "Harga per pasang dina pesenan anyar: (HET + Selisih) x Pangali, teras dikurangan diskon saurutan. Kosongkeun pikeun ngajual ku HET.",
+    "customer_archived_hint": "Palanggan nu diarsipkeun teu muncul nalika nyieun pesenan anyar.",
+    "purchase_orders": "Pesenan",
+    "po_no": "No. Pesenan",
+    "due_date": "Tanggal Kirim",
+    "po_locked": "Pesenan ieu {status}. Buka deui pikeun ngarobahna.",
+    "po_line_has_works": "Geus aya SPK, sapatu teu bisa diganti",
+    "discounts_chain": "Diskon",
+    "discounts_chain_hint": "Saurutan, conto 10 + 5",
+    "price_per_pair": "Harga / pasang",
+    "no_msrp": "Grup sapatu acan aya HET",
+    "priced_on_save": "Harga diitung nalika disimpen",
+    "produced_of_planned": "Réngsé / dina SPK",
+    "po_line_needs_quantity": "Eusian jumlah pikeun sahenteuna hiji ukuran",
+    "po_needs_line": "Tambihan sahenteuna hiji sapatu",
+    "purchase_order_line": "Pikeun pesenan",
+    "po_line_summary": "Dipesen {ordered} ({sizes}), {remaining} acan asup SPK",
+    "phone_hint": "conto 0812 3456 7890 atawa 022 1234567",
+    "work_source_po": "Pikeun pesenan",
+    "work_source_stock": "Pikeun stok",
+    "po_line_search_hint": "Teangan no. pesenan, palanggan, atawa sapatu",
+    "no_open_po_lines": "Teu aya pesenan kabuka nu masih kudu dijieunan SPK",
+    "closed_short_reason": "Ditutup samemeh réngsé: {reason}",
+    "close_short_explain": "Can sadaya pasang dina pesenan ieu réngsé diproduksi. Tulis alesan pesenan ditutup ayeuna.",
+    "close_reason": "Alesan",
+    "po_cancel_has_works": "Hapus heula SPK-na",
+    "po_cancel_has_finished": "Geus aya SPK nu réngsé; tutup wé pesenanana",
+    "po_close_has_unfinished": "Réngsékeun atawa hapus heula SPK-na",
+    "total_sales_value": "Total nilai penjualan",
+    "assigned_on_save": "Dijieun nalika disimpen",
+    "work_for": "Kanggo"
   },
   "card": {
     "fill_quantities": "Eusian Jumlah Sapatu",
@@ -343,7 +399,8 @@
       "not_a_number": "Kudu mangrupa angka",
       "required_selection": "Mangga pilih salah sahiji",
       "decimal_2_places": "Kudu mangrupa angka kalayan maksimal 2 digit di tukangeun koma",
-      "positive_number": "Kudu leuwih ti 0"
+      "positive_number": "Kudu leuwih ti 0",
+      "phone_number": "Eusian nomer Indonésia nu dimimitian ku 0 atawa +62, 9 nepi ka 13 angka"
     },
     "types": {
       "object": "Jenisna kudu obyék",
@@ -419,5 +476,10 @@
     "SHEET": "lembar",
     "BOX": "dus",
     "CONE": "cone"
+  },
+  "po_status": {
+    "open": "Kabuka",
+    "closed": "Réngsé",
+    "canceled": "Dibatalkeun"
   }
 }

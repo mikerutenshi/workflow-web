@@ -74,3 +74,26 @@ export function mapPrismaError(err: unknown): MappedDbError | null {
 
   return null;
 }
+
+/**
+ * Runs `create` again when it hits a unique-key clash. Business numbers
+ * (ORD-…, SAL-…) are "last number + 1" read inside the create's transaction;
+ * two saves in the same instant can read the same last number, and the
+ * second then fails on the unique index. Rerunning it reads the new last
+ * number. `create` must open its own transaction each time.
+ */
+export async function withUniqueRetry<T>(
+  create: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await create();
+    } catch (err) {
+      const isClash =
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002';
+      if (!isClash || attempt >= attempts) throw err;
+    }
+  }
+}

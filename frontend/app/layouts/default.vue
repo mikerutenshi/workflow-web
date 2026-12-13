@@ -218,6 +218,18 @@
           @form-submit="handleDialogClose"
         ></PartCreateForm>
       </template>
+      <template v-else-if="dialog.content === DialogContent.CreatePurchaseOrder">
+        <PurchaseOrderForm
+          :purchase-order-id="null"
+          @form-submit="handleDialogClose"
+        ></PurchaseOrderForm>
+      </template>
+      <template v-else-if="dialog.content === DialogContent.CreateCustomer">
+        <CustomerForm
+          :customer-id="null"
+          @form-submit="handleDialogClose"
+        ></CustomerForm>
+      </template>
       <template v-else-if="dialog.content === DialogContent.UploadProducts">
         <ProductUploadForm @form-submit="handleDialogClose"></ProductUploadForm>
       </template>
@@ -248,12 +260,14 @@
 import {
   mdiAccount,
   mdiAccountWrench,
+  mdiCartOutline,
   mdiCalculator,
   mdiCashMultiple,
   mdiClipboardListOutline,
   mdiCogs,
   mdiContentCut,
   mdiShoeFormal,
+  mdiStorefrontOutline,
   mdiFactory,
   mdiFileCabinet,
   mdiHome,
@@ -310,6 +324,8 @@ enum DialogContent {
   CreateMaterial = 'CREATE_MATERIAL',
   CreateProductGroup = 'CREATE_PRODUCT_GROUP',
   CreatePart = 'CREATE_PART',
+  CreatePurchaseOrder = 'CREATE_PURCHASE_ORDER',
+  CreateCustomer = 'CREATE_CUSTOMER',
   UploadProducts = 'UPLOAD_PRODUCTS',
   UploadInvProducts = 'UPLOAD_INV_PRODUCTS',
 }
@@ -326,6 +342,8 @@ const createRouteToContent: Record<string, DialogContent> = {
   'setting-materials': DialogContent.CreateMaterial,
   'setting-product-groups': DialogContent.CreateProductGroup,
   'setting-parts': DialogContent.CreatePart,
+  'purchase-orders': DialogContent.CreatePurchaseOrder,
+  'setting-customers': DialogContent.CreateCustomer,
 };
 
 const dialog = reactive({
@@ -357,6 +375,10 @@ const dialogTitle = computed(() => {
       return t('page.product_group_create');
     case DialogContent.CreatePart:
       return t('page.part_create');
+    case DialogContent.CreatePurchaseOrder:
+      return t('page.purchase_order_create');
+    case DialogContent.CreateCustomer:
+      return t('page.customer_create');
     case DialogContent.UploadProducts:
       return 'Upload';
     case DialogContent.UploadInvProducts:
@@ -450,6 +472,14 @@ const createBtns = [
     routeName: 'setting-parts',
     clearances: [Role.Superuser, Role.Finance, Role.Planner],
   },
+  {
+    routeName: 'purchase-orders',
+    clearances: [Role.Superuser, Role.Finance],
+  },
+  {
+    routeName: 'setting-customers',
+    clearances: [Role.Superuser, Role.Finance],
+  },
 ];
 function showCreateBtn(routeName: string, clearanceLevel: number) {
   return createBtns.some(
@@ -518,6 +548,12 @@ const navItems = computed(() => {
       route: localePath('/payroll'),
       icon: mdiCashMultiple,
       clearances: [Role.Superuser, Role.Finance, Role.Planner],
+    },
+    {
+      title: t('nav.purchase_orders'),
+      route: localePath('/purchase-orders'),
+      icon: mdiCartOutline,
+      clearances: [Role.Superuser, Role.Finance],
     },
     {
       title: t('nav.production_status'),
@@ -596,6 +632,12 @@ const navItems = computed(() => {
           route: localePath('/setting/artisans'),
           icon: mdiAccountWrench,
           clearances: [Role.Superuser, Role.Finance, Role.Planner, Role.Field],
+        },
+        {
+          title: t('nav.setting_customers'),
+          route: localePath('/setting/customers'),
+          icon: mdiStorefrontOutline,
+          clearances: [Role.Superuser, Role.Finance],
         },
         {
           title: t('nav.setting_inventories'),

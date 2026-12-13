@@ -15,4 +15,6 @@ export class Work extends BaseModel {
   progress!: Progress;
   @Field(() => String, { nullable: true })
   note?: string | null;
+  @Field(() => ID, { nullable: true })
+  purchaseOrderItemId?: number | null;
 }

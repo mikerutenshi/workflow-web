@@ -1,6 +1,7 @@
 import {
   AdjReason,
   MaterialUnit,
+  PoStatus,
   Gender,
   InvType,
   Job,
@@ -24,6 +25,7 @@ import { InventoryModule } from './inventory/inventory.module';
 import { ProductModule } from './product/product.module';
 import { ProductionModule } from './production/production.module';
 import { SaleModule } from './sale/sale.module';
+import { CustomerModule } from './customer/customer.module';
 import { DateScalar } from './scalars/date.scalar';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/disabled';
@@ -58,6 +60,7 @@ if (currentEnv == 'production') {
         ProductionModule,
         InventoryModule,
         SaleModule,
+        CustomerModule,
         ConfigModule,
       ],
       inject: [AuthService, ConfigService],
@@ -122,3 +125,4 @@ registerEnumType(InvType, { name: 'InvType' });
 registerEnumType(TxType, { name: 'TxType' });
 registerEnumType(AdjReason, { name: 'AdjReason' });
 registerEnumType(MaterialUnit, { name: 'MaterialUnit' });
+registerEnumType(PoStatus, { name: 'PoStatus' });

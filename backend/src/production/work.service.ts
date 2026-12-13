@@ -4,6 +4,7 @@ import { Work } from '@/models/work.model';
 import { User } from '@/models/user.model';
 import { Operation } from '@/models/operation.enum';
 import { PrismaService } from '@/prisma/prisma.service';
+import { PoStatus, Prisma } from '@/generated/prisma/client';
 import { generateId, getStartOfDay } from '@/utils/functions.util';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
@@ -19,6 +20,40 @@ function flattenTags<T extends { workTags: { tag: Tag }[] }>(
   return { ...rest, tags: workTags.map((member) => member.tag) };
 }
 
+// A work made for a purchase order line must make that line's product, and
+// a canceled order takes no new production. A closed order takes no new
+// links either, but works already linked to it can still be edited.
+async function assertFitsPoItem(
+  tx: Prisma.TransactionClient,
+  purchaseOrderItemId: number | null | undefined,
+  productId: number,
+  isNewLink: boolean,
+): Promise<void> {
+  if (purchaseOrderItemId == null) return;
+  const item = await tx.purchaseOrderItem.findUnique({
+    where: { id: purchaseOrderItemId },
+    select: {
+      productId: true,
+      product: { select: { sku: true } },
+      purchaseOrder: { select: { poNo: true, status: true } },
+    },
+  });
+  if (!item) {
+    throw new Error(`Purchase order line ${purchaseOrderItemId} not found.`);
+  }
+  if (item.productId !== productId) {
+    throw new Error(
+      `This work's product isn't on that line of ${item.purchaseOrder.poNo} (${item.product.sku}).`,
+    );
+  }
+  if (item.purchaseOrder.status === PoStatus.CANCELED) {
+    throw new Error(`${item.purchaseOrder.poNo} is canceled.`);
+  }
+  if (isNewLink && item.purchaseOrder.status === PoStatus.CLOSED) {
+    throw new Error(`${item.purchaseOrder.poNo} is closed.`);
+  }
+}
+
 @Injectable()
 export class WorkService {
   constructor(private prisma: PrismaService) {}
@@ -29,6 +64,12 @@ export class WorkService {
     const { tagIds, ...rest } = data;
 
     return this.prisma.$transaction(async (tx) => {
+      await assertFitsPoItem(
+        tx,
+        rest.purchaseOrderItemId,
+        rest.productId,
+        true,
+      );
       const createdWork = await tx.work.create({
         data: {
           ...rest,
@@ -81,7 +122,34 @@ export class WorkService {
   updateWork(id: number, data: WorkUpdateDto, user: User): Promise<Work> {
     const { tagIds, ...rest } = data;
 
-    return this.prisma.work.update({
+    return this.prisma.$transaction(async (tx) => {
+      // Omitted fields keep their current value, so check what the work
+      // will be after the update.
+      const current = await tx.work.findUniqueOrThrow({
+        where: { id },
+        select: { productId: true, purchaseOrderItemId: true },
+      });
+      await assertFitsPoItem(
+        tx,
+        rest.purchaseOrderItemId !== undefined
+          ? rest.purchaseOrderItemId
+          : current.purchaseOrderItemId,
+        rest.productId ?? current.productId,
+        rest.purchaseOrderItemId !== undefined &&
+          rest.purchaseOrderItemId !== current.purchaseOrderItemId,
+      );
+      return this.applyWorkUpdate(tx, id, rest, tagIds, user);
+    });
+  }
+
+  private applyWorkUpdate(
+    tx: Prisma.TransactionClient,
+    id: number,
+    rest: Omit<WorkUpdateDto, 'tagIds'>,
+    tagIds: number[],
+    user: User,
+  ): Promise<Work> {
+    return tx.work.update({
       where: { id },
       data: {
         ...rest,
@@ -157,6 +225,18 @@ export class WorkService {
           },
         },
         invTrf: true,
+        purchaseOrderItem: {
+          select: {
+            purchaseOrder: {
+              select: {
+                id: true,
+                poNo: true,
+                status: true,
+                customer: { select: { name: true } },
+              },
+            },
+          },
+        },
       },
       where: {
         date: {
@@ -167,7 +247,20 @@ export class WorkService {
       orderBy: [{ date: 'desc' }, { orderNo: 'desc' }],
     });
 
-    return works.map(flattenTags);
+    return works.map(({ purchaseOrderItem, ...work }) => {
+      const po = purchaseOrderItem?.purchaseOrder;
+      return {
+        ...flattenTags(work),
+        poLink: po
+          ? {
+              purchaseOrderId: po.id,
+              poNo: po.poNo,
+              customerName: po.customer.name,
+              status: po.status,
+            }
+          : null,
+      };
+    });
   }
 
   async deleteWork(id: number): Promise<boolean> {

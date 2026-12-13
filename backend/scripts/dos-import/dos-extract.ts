@@ -2,8 +2,12 @@
  * Reads the old DOS (Clipper) stock program's dBase files and writes one
  * portable file, dos-bom.json, with every material and each old product's
  * bill of materials. No database is touched; load the file with dos-ingest.ts.
+ * Also writes dos-customers.json, the customers who ordered at least once
+ * (rules in dos-customers.ts, cities through dos-city-map.ts); load it with
+ * dos-ingest-customers.ts. That file holds personal data: never commit it,
+ * and delete it after the import.
  *
- *   npm run dos:extract -- <path to PROGRAM/STOK> [--out dos-bom.json] [--report dos-extract-report.csv]
+ *   npm run dos:extract -- <path to PROGRAM/STOK> [--out dos-bom.json] [--customers-out dos-customers.json] [--report dos-extract-report.csv]
  *
  * Rules applied here (everything that is specific to the old program):
  * - Every master material is exported (also those never used in a BOM, such
@@ -38,6 +42,17 @@ import {
   validateDosBom,
 } from './dos-bom.types';
 import { collapseSingleLines } from './dos-collapse';
+import { niceName } from './dos-names';
+import { DOS_CITY_MAP } from './dos-city-map';
+import {
+  buildDosCustomers,
+  DOS_CUSTOMERS_FORMAT,
+  DOS_CUSTOMERS_VERSION,
+  DosCustomersFile,
+  LangganRow,
+  OrderRow,
+  validateDosCustomers,
+} from './dos-customers';
 
 // ---------------------------------------------------------------------------
 // Arguments
@@ -48,13 +63,16 @@ const opt = (flag: string, fallback: string) => {
   return path.resolve(i >= 0 && args[i + 1] ? args[i + 1] : fallback);
 };
 const outFile = opt('--out', 'dos-bom.json');
+const customersFile = opt('--customers-out', 'dos-customers.json');
 const reportFile = opt('--report', 'dos-extract-report.csv');
 const stokDir = args.find(
-  (a, i) => !a.startsWith('--') && !['--out', '--report'].includes(args[i - 1]),
+  (a, i) =>
+    !a.startsWith('--') &&
+    !['--out', '--customers-out', '--report'].includes(args[i - 1]),
 );
 if (!stokDir || !fs.existsSync(stokDir)) {
   console.error(
-    'Usage: npm run dos:extract -- <path to PROGRAM/STOK> [--out dos-bom.json] [--report dos-extract-report.csv]',
+    'Usage: npm run dos:extract -- <path to PROGRAM/STOK> [--out dos-bom.json] [--customers-out dos-customers.json] [--report dos-extract-report.csv]',
   );
   process.exit(1);
 }
@@ -122,29 +140,6 @@ function writeReport() {
 
 const alnum = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const nameKey = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
-const KEEP_UPPER = new Set(['PU', 'PVC', 'TPR', 'EVA', 'ISS']);
-
-/** "K.MILL BLACK" → "K.Mill Black"; keeps PU, NBK, AD35, N.HTM+BS. */
-function niceName(raw: string): string {
-  return raw
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(' ')
-    .map((word) =>
-      word
-        .split(/([./+\-()#&,"'])/)
-        .map((part) => {
-          if (!/[A-Za-z]/.test(part)) return part;
-          const upper = part.toUpperCase();
-          if (/\d/.test(part)) return upper;
-          if (KEEP_UPPER.has(upper)) return upper;
-          if (upper.length <= 3 && !/[AEIOU]/.test(upper)) return upper;
-          return upper.charAt(0) + upper.slice(1).toLowerCase();
-        })
-        .join(''),
-    )
-    .join(' ');
-}
 
 // ---------------------------------------------------------------------------
 // Units
@@ -654,6 +649,19 @@ if (unparsedNames) {
 }
 
 // ---------------------------------------------------------------------------
+// Customers who ordered at least once (before writing anything, so a city
+// missing from the map stops the run with no files half-written).
+
+const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+const dosCustomers = buildDosCustomers(
+  readDbf('LANGGAN') as LangganRow[],
+  readDbf('ORDERJL') as OrderRow[],
+  DOS_CITY_MAP,
+  today,
+);
+issues.push(...dosCustomers.issues);
+
+// ---------------------------------------------------------------------------
 // Write: one material / product per line so the file diffs and greps well.
 
 const file: DosBomFile = {
@@ -683,6 +691,26 @@ const text = [
 ].join('\n');
 validateDosBom(JSON.parse(text));
 fs.writeFileSync(outFile, text);
+
+const customersData: DosCustomersFile = {
+  format: DOS_CUSTOMERS_FORMAT,
+  version: DOS_CUSTOMERS_VERSION,
+  extractedAt: file.extractedAt,
+  source: file.source,
+  customers: dosCustomers.customers,
+};
+const customersText = [
+  '{',
+  `  "format": ${JSON.stringify(customersData.format)},`,
+  `  "version": ${customersData.version},`,
+  `  "extractedAt": ${JSON.stringify(customersData.extractedAt)},`,
+  `  "source": ${JSON.stringify(customersData.source)},`,
+  `  "customers": ${list(customersData.customers)}`,
+  '}',
+  '',
+].join('\n');
+validateDosCustomers(JSON.parse(customersText));
+fs.writeFileSync(customersFile, customersText);
 writeReport();
 
 const kinds = new Map<string, number>();
@@ -701,6 +729,8 @@ DOS extract → ${outFile} (${(text.length / 1048576).toFixed(1)} MB)
     .map(([p, n]) => `${p} ${n}`)
     .join(', ')}
   Single-line merges .... ${singleMerged} (product, part) with 2+ lines collapsed to one
+DOS customers → ${customersFile} (personal data: don't commit; delete after the import)
+  Customers ............. ${dosCustomers.customers.length} (${dosCustomers.customers.filter((c) => c.city).length} with a city, ${dosCustomers.customers.filter((c) => c.discount).length} with a discount)
   Report (${issues.length} rows) .. ${reportFile}
 ${[...kinds.entries()]
   .sort()

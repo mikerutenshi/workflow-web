@@ -32,7 +32,9 @@
     "inventory_adjustments": "Stock Adjustments",
     "setting_parts": "Parts",
     "setting_materials": "Materials",
-    "setting_product_groups": "Shoe Groups"
+    "setting_product_groups": "Shoe Groups",
+    "purchase_orders": "Purchase Orders",
+    "setting_customers": "Customers"
   },
   "page": {
     "artisan_create": "Create a New Artisan",
@@ -96,7 +98,13 @@
     "part_edit": "Edit a Part",
     "setting_materials": "Materials Setting",
     "material_create": "Create a New Material",
-    "material_edit": "Edit a Material"
+    "material_edit": "Edit a Material",
+    "purchase_orders": "Purchase Orders",
+    "purchase_order_create": "New Purchase Order",
+    "purchase_order_edit": "Purchase Order",
+    "setting_customers": "Customers",
+    "customer_create": "New Customer",
+    "customer_edit": "Edit Customer"
   },
   "btn": {
     "setting-products": "New Shoe",
@@ -125,7 +133,7 @@
     "add_discount": "Add Discount",
     "add_profit_margin": "Add Profit Margin",
     "inv_product_edit_disc": "Edit Discount",
-    "add_to_inventory": "Add to Inventory",
+    "add_to_inventory": "Add to Factory's Inventory",
     "register": "Register",
     "inv-adjs": "New Stock Adjustment",
     "add_counted_item": "Add Counted Shoe",
@@ -135,7 +143,14 @@
     "clear": "None",
     "setting-materials": "New Material",
     "add_bom_line": "Add Line",
-    "setting-product-groups": "New Shoe Group"
+    "setting-product-groups": "New Shoe Group",
+    "purchase-orders": "New Order",
+    "setting-customers": "Add Customer",
+    "cancel_order": "Cancel Order",
+    "close_order": "Close Order",
+    "reopen_order": "Reopen",
+    "make_work_order": "Make work order",
+    "close_short": "Close short"
   },
   "label": {
     "id": "ID",
@@ -162,7 +177,7 @@
     "all_tags": "All Tags",
     "archived": "Archived",
     "show_archived": "Show Archived",
-    "hide_zero_qty": "Hide Empty Stock",
+    "show_zero_qty": "Show Empty Stock",
     "select_jobs": "Select Jobs",
     "gender": "Gender",
     "colors": "Color",
@@ -276,7 +291,48 @@
     "materials_filled": "{filled} of {required} materials chosen",
     "repeatable": "Repeatable",
     "repeatable_hint": "A shoe group can list this part more than once (e.g. Upper Combination #1, #2)",
-    "colorway": "Colorway"
+    "colorway": "Colorway",
+    "all": "All",
+    "amount": "Amount",
+    "produced": "Produced",
+    "customer": "Customer",
+    "customer_ref": "Customer's PO No.",
+    "phone": "Phone",
+    "town": "Town",
+    "town_hint": "Below city level, e.g. Gombong, Lembang",
+    "price_formula": "Price Formula",
+    "customer_price_formula": "Customer Price Formula",
+    "customer_price_formula_hint": "Price per pair on a new order: (MSRP + Offset) x Multiplier, then the discounts in turn. Leave empty to sell at MSRP.",
+    "customer_archived_hint": "Archived customers are hidden when making new orders.",
+    "purchase_orders": "Orders",
+    "po_no": "PO No.",
+    "due_date": "Due Date",
+    "po_locked": "This order is {status}. Reopen it to make changes.",
+    "po_line_has_works": "Has work orders, so the shoe can’t change",
+    "discounts_chain": "Discounts",
+    "discounts_chain_hint": "In turn, e.g. 10 + 5",
+    "price_per_pair": "Price / pair",
+    "no_msrp": "No MSRP on the shoe group",
+    "priced_on_save": "Priced on save",
+    "produced_of_planned": "Produced / in work orders",
+    "po_line_needs_quantity": "Enter a quantity for at least one size",
+    "po_needs_line": "Add at least one shoe",
+    "purchase_order_line": "For purchase order",
+    "po_line_summary": "Ordered {ordered} ({sizes}), {remaining} not yet in a work order",
+    "phone_hint": "e.g. 0812 3456 7890 or 022 1234567",
+    "work_source_po": "For a purchase order",
+    "work_source_stock": "For stock",
+    "po_line_search_hint": "Search by PO no., customer or shoe",
+    "no_open_po_lines": "No open order has pairs left to plan",
+    "closed_short_reason": "Closed short: {reason}",
+    "close_short_explain": "Not every pair on this order has been produced. Say why it is being closed now.",
+    "close_reason": "Reason",
+    "po_cancel_has_works": "Delete its work orders first",
+    "po_cancel_has_finished": "Has finished work orders; close it short instead",
+    "po_close_has_unfinished": "Finish or delete its work orders first",
+    "total_sales_value": "Total sales value",
+    "assigned_on_save": "Assigned on save",
+    "work_for": "For"
   },
   "card": {
     "fill_quantities": "Enter Shoe Quantity",
@@ -343,7 +399,8 @@
       "not_a_number": "Must be a number",
       "required_selection": "Please make a selection",
       "decimal_2_places": "Must be a number with up to 2 decimal places",
-      "positive_number": "Must be greater than 0"
+      "positive_number": "Must be greater than 0",
+      "phone_number": "Enter an Indonesian number starting with 0 or +62, 9 to 13 digits"
     },
     "types": {
       "object": "Type should be object",
@@ -419,5 +476,10 @@
     "SHEET": "sheet",
     "BOX": "box",
     "CONE": "cone"
+  },
+  "po_status": {
+    "open": "Open",
+    "closed": "Closed",
+    "canceled": "Canceled"
   }
 }

@@ -46,7 +46,8 @@ export function computePrice(
   skuNumeric: string,
   sku: string,
   productCategoryId: number,
-  invType: InvType,
+  // null for a customer: no consignment bump.
+  invType: InvType | null,
   productDiscounts: Prisma.Decimal[],
   offset?: number | null,
   multiplier?: Prisma.Decimal | null,

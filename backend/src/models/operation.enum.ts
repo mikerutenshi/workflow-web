@@ -6,4 +6,5 @@ export enum Operation {
   Adjustment = 'ADJ',
   Produce = 'PRD',
   Work = 'WRK',
+  Order = 'ORD', // a customer's purchase order
 }

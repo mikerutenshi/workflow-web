@@ -6,12 +6,28 @@ import { Sale } from '@/models/sale.model';
 import { User } from '@/models/user.model';
 import { PrismaService } from '@/prisma/prisma.service';
 import { generateId } from '@/utils/functions.util';
+import {
+  assertExpectedPrice,
+  priceForInvProduct,
+} from '@/utils/price-formula.util';
+import { withUniqueRetry } from '@/utils/prisma-error.util';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
 
 import { SaleCreateDto } from './dto/sale-create.dto';
 import { SaleDto } from './dto/sale.dto';
 import { SalePerformanceDto } from './dto/sale-performance-dto';
+
+// Decimals go out as fixed strings. Lines saved before prices were stored
+// have no discounts (NULL) until the backfill script fills them.
+function toSaleItemModel<
+  T extends { discounts: Prisma.Decimal[] | null; price: number | null },
+>(item: T) {
+  return {
+    ...item,
+    discounts: (item.discounts ?? []).map((d) => d.toFixed(4)),
+  };
+}
 
 @Injectable()
 export class SaleService {
@@ -21,74 +37,115 @@ export class SaleService {
     private invTxService: InvTxService,
   ) {}
 
-  async createSale(data: SaleCreateDto, user: User): Promise<Sale> {
-    const txResult = this.prisma.$transaction(async (tx) => {
-      const saleResult = await tx.sale.create({
-        data: {
-          ...data,
-          createdBy: user.id,
-          saleItems: {
-            create: data.saleItems.map((item) => ({
-              invProduct: {
-                connect: {
-                  invId_productId: {
-                    invId: item.invId,
-                    productId: item.productId,
+  // The server assigns the sale number and freezes each line's price, like a
+  // purchase order. A clash on the number (two saves in the same instant)
+  // reruns the whole save with the next number.
+  createSale(data: SaleCreateDto, user: User): Promise<Sale> {
+    return withUniqueRetry(() =>
+      this.prisma.$transaction(async (tx) => {
+        const saleNo = await this.nextSaleNo(tx, data.date);
+        const prices = await this.priceSaleItems(tx, data.saleItems);
+
+        const saleResult = await tx.sale.create({
+          data: {
+            saleNo,
+            date: data.date,
+            createdBy: user.id,
+            saleItems: {
+              create: data.saleItems.map((item, i) => ({
+                invProduct: {
+                  connect: {
+                    invId_productId: {
+                      invId: item.invId,
+                      productId: item.productId,
+                    },
                   },
                 },
-              },
-              saleItemSizes: {
-                create: item.saleItemSizes.map((size) => ({
-                  size: {
-                    connect: { id: size.sizeId },
-                  },
-                  quantity: size.quantity,
-                })),
-              },
-            })),
+                price: prices[i].price,
+                discounts: prices[i].discounts,
+                saleItemSizes: {
+                  create: item.saleItemSizes.map((size) => ({
+                    size: {
+                      connect: { id: size.sizeId },
+                    },
+                    quantity: size.quantity,
+                  })),
+                },
+              })),
+            },
           },
-        },
-        include: {
-          saleItems: {
-            include: {
-              saleItemSizes: {
-                include: { size: true },
-                orderBy: [{ sizeId: 'asc' }],
+          include: {
+            saleItems: {
+              include: {
+                saleItemSizes: {
+                  include: { size: true },
+                  orderBy: [{ sizeId: 'asc' }],
+                },
               },
             },
           },
+        });
+
+        for (const item of data.saleItems) {
+          await this.invProductService.decrementInvProductOp(
+            item.invId,
+            item.productId,
+            item.saleItemSizes,
+            tx,
+          );
+
+          await this.invTxService.createInvTxOp(
+            {
+              invId: item.invId,
+              productId: item.productId,
+              txNo: saleResult.saleNo,
+              type: TxType.SALE,
+              saleId: saleResult.id,
+              createdBy: user.id,
+              invTxSizes: item.saleItemSizes.map((size) => ({
+                sizeId: size.sizeId,
+                quantity: -size.quantity,
+              })),
+            },
+            tx,
+          );
+        }
+
+        return {
+          ...saleResult,
+          saleItems: saleResult.saleItems.map(toSaleItemModel),
+        };
+      }),
+    );
+  }
+
+  // Each line's store price and discounts as of now, checked against the
+  // price the form showed.
+  private async priceSaleItems(
+    tx: Prisma.TransactionClient,
+    items: SaleCreateDto['saleItems'],
+  ) {
+    const priced: { price: number | null; discounts: Prisma.Decimal[] }[] = [];
+    for (const item of items) {
+      const invProduct = await tx.invToProduct.findUnique({
+        where: {
+          invId_productId: { invId: item.invId, productId: item.productId },
+        },
+        include: {
+          product: { include: { productGroup: true } },
+          inventory: { include: { priceFormula: true } },
         },
       });
-
-      for (const item of data.saleItems) {
-        await this.invProductService.decrementInvProductOp(
-          item.invId,
-          item.productId,
-          item.saleItemSizes,
-          tx,
-        );
-
-        await this.invTxService.createInvTxOp(
-          {
-            invId: item.invId,
-            productId: item.productId,
-            txNo: saleResult.saleNo,
-            type: TxType.SALE,
-            saleId: saleResult.id,
-            createdBy: user.id,
-            invTxSizes: item.saleItemSizes.map((size) => ({
-              sizeId: size.sizeId,
-              quantity: -size.quantity,
-            })),
-          },
-          tx,
+      if (!invProduct) {
+        throw new Error(
+          `Product ${item.productId} isn't in inventory ${item.invId}.`,
         );
       }
-
-      return saleResult;
-    });
-
-    return txResult;
+      const price = priceForInvProduct(invProduct, invProduct.inventory);
+      assertExpectedPrice(invProduct.product.sku, item.expectedPrice, price);
+      priced.push({ price, discounts: invProduct.discounts });
+    }
+    return priced;
   }
 
   async deleteSale(id: number): Promise<boolean> {
@@ -179,7 +236,7 @@ export class SaleService {
         sales.map((sale) => ({
           ...sale,
           saleItems: sale.saleItems.map(({ invProduct, ...item }) => ({
-            ...item,
+            ...toSaleItemModel(item),
             inventory: invProduct.inventory,
           })),
         })),
@@ -209,16 +266,24 @@ export class SaleService {
     return {
       ...sale,
       saleItems: sale.saleItems.map(({ invProduct, ...item }) => ({
-        ...item,
+        ...toSaleItemModel(item),
         inventory: invProduct.inventory,
       })),
     };
   }
 
-  async generateSaleNo(date: Date): Promise<string> {
+  // A preview for the form; createSale assigns the real one.
+  generateSaleNo(date: Date): Promise<string> {
+    return this.nextSaleNo(this.prisma, date);
+  }
+
+  private async nextSaleNo(
+    db: Prisma.TransactionClient,
+    date: Date,
+  ): Promise<string> {
     const prefix = `${Operation.Sale}-${dayjs.tz(date).format('YYMMDD')}-`;
 
-    const lastSale = await this.prisma.sale.findFirst({
+    const lastSale = await db.sale.findFirst({
       orderBy: { saleNo: 'desc' },
       where: { saleNo: { startsWith: prefix } },
     });
@@ -244,7 +309,13 @@ export class SaleService {
         pg."name" AS "productGroupName",
         pc."name" AS "productCategoryName",
         pc."gender",
-        SUM(sis.quantity)::int AS "totalQuantity"
+        SUM(sis.quantity)::int AS "totalQuantity",
+        -- Net value: pairs × frozen price × each discount in turn. A line
+        -- without a price (no MSRP) adds nothing.
+        ROUND(SUM(
+          sis.quantity * COALESCE(si.price, 0) * COALESCE(
+            (SELECT EXP(SUM(LN(1 - d))) FROM unnest(si.discounts) d), 1)
+        ))::float8 AS "totalAmount"
       FROM "SaleItemToSize" sis
       JOIN "SaleItem" si
         ON si.id = sis."saleItemId"

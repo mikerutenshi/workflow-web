@@ -60,6 +60,13 @@ fragment WorkAndTasks on WorkAndTasksDto {
   invTrf {
     trfNo
   }
+  purchaseOrderItemId
+  poLink {
+    purchaseOrderId
+    poNo
+    customerName
+    status
+  }
   createdBy
   updatedBy
   createdAt
@@ -71,6 +78,7 @@ fragment Work on WorkAndTasksDto {
   date
   orderNo
   productId
+  purchaseOrderItemId
   workSizes {
     size {
       ...Size

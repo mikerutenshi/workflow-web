@@ -10,6 +10,7 @@
     :search="search"
     :page="pageNo"
     :items-per-page="itemsPerPage"
+    show-expand
   >
     <template #top>
       <v-row class="mx-4 my-2">
@@ -118,30 +119,66 @@
       </v-table>
     </template>
 
-    <template v-slot:item.tasks="{ item }">
-      <div class="mb-4">
-        <v-timeline align="start" side="end" direction="horizontal">
-          <v-timeline-item
-            v-for="task in item.tasks"
-            size="very-small"
-            :dot-color="task.doneAt ? 'surface-variant' : 'grey'"
+    <template v-slot:item.poLink="{ item }">
+      <v-tooltip
+        v-if="item.poLink"
+        :text="$t(renderPoStatus(item.poLink.status))"
+        location="top"
+      >
+        <template v-slot:activator="{ props: tip }">
+          <v-chip
+            v-bind="tip"
+            size="small"
+            :prepend-icon="mdiCartOutline"
+            :color="PO_STATUS_COLOR[item.poLink.status]"
+            variant="tonal"
           >
-            <div class="d-flex flex-column">
-              <p>
-                {{ $t(renderJob(task.type)) }}
-              </p>
-              <span v-if="task.doneAt" class="mt-2">
-                {{ adapter.format(task.doneAt, 'normalDateWithWeekday') }}
-              </span>
-              <span v-if="task.artisan?.firstName">
-                {{
-                  task.artisan.firstName + ' ' + (task.artisan.lastName ?? '')
-                }}
-              </span>
-            </div>
-          </v-timeline-item>
-        </v-timeline>
-      </div>
+            {{ item.poLink.poNo }} · {{ item.poLink.customerName }}
+          </v-chip>
+        </template>
+      </v-tooltip>
+      <span v-else class="text-medium-emphasis">{{
+        $t('label.work_source_stock')
+      }}</span>
+    </template>
+
+    <!-- Tasks done out of all; the timeline is in the expanded row. -->
+    <template v-slot:item.tasks="{ item }">
+      {{ item.tasks.filter((task) => task.doneAt).length }}/{{
+        item.tasks.length
+      }}
+    </template>
+
+    <template v-slot:expanded-row="{ columns, item }">
+      <tr>
+        <td :colspan="columns.length">
+          <div class="my-4">
+            <v-timeline align="start" side="end" direction="horizontal">
+              <v-timeline-item
+                v-for="task in item.tasks"
+                size="very-small"
+                :dot-color="task.doneAt ? 'surface-variant' : 'grey'"
+              >
+                <div class="d-flex flex-column">
+                  <p>
+                    {{ $t(renderJob(task.type)) }}
+                  </p>
+                  <span v-if="task.doneAt" class="mt-2">
+                    {{ adapter.format(task.doneAt, 'normalDateWithWeekday') }}
+                  </span>
+                  <span v-if="task.artisan?.firstName">
+                    {{
+                      task.artisan.firstName +
+                      ' ' +
+                      (task.artisan.lastName ?? '')
+                    }}
+                  </span>
+                </div>
+              </v-timeline-item>
+            </v-timeline>
+          </div>
+        </td>
+      </tr>
     </template>
 
     <template v-slot:item.progress="{ item }">
@@ -263,6 +300,7 @@
 
 <script setup lang="ts">
 import {
+  mdiCartOutline,
   mdiCheck,
   mdiDotsVertical,
   mdiMagnify,
@@ -440,9 +478,19 @@ const headers: ReadOnlyHeaders = [
   { title: t('label.date'), key: 'date' },
   { title: t('label.order_no'), key: 'orderNo' },
   { title: t('label.sku'), key: 'product.sku' },
+  {
+    title: t('label.work_for'),
+    key: 'poLink',
+    // Searched and sorted by PO number and customer; stock runs sort first.
+    value: (work: WorkData) =>
+      work.poLink ? `${work.poLink.poNo} ${work.poLink.customerName}` : '',
+  },
   { title: t('label.sizes'), key: 'sizes' },
   { title: t('label.status'), key: 'progress' },
-  { title: t('label.tasks'), key: 'tasks' },
+  { title: t('label.tasks'), key: 'tasks', sortable: false },
+  // The chevron that shows the task timeline, next to the task count
+  // (Vuetify would otherwise put it after the actions, off-screen).
+  { title: '', key: 'data-table-expand' },
   { title: t('label.tags'), key: 'tags', sortable: false, maxWidth: '120' },
   { title: t('label.note'), key: 'note', maxWidth: '120' },
   { title: t('label.is_in_inventory'), key: 'invTrf', maxWidth: '120' },

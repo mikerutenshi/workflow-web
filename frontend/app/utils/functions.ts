@@ -11,7 +11,13 @@ import dayjs from 'dayjs';
 import Decimal from 'decimal.js-light';
 import type { MaskInputOptions } from 'maska';
 import type { CombinedError } from 'villus';
-import { Gender, InvType, Progress, type Job } from '~/api/generated/types';
+import {
+  Gender,
+  InvType,
+  PoStatus,
+  Progress,
+  type Job,
+} from '~/api/generated/types';
 
 // The date picker hands back midnight-local dates, but every backend range filter is an
 // inclusive `lte`/BETWEEN against a timestamp column — so an un-normalized upper bound
@@ -83,6 +89,16 @@ export function renderGender(gender: Gender): string {
   const title = GENDERS[gender];
   return title ?? 'N/A';
 }
+
+export function renderPoStatus(status: PoStatus): string {
+  return `po_status.${status.toLowerCase()}`;
+}
+
+export const PO_STATUS_COLOR: Record<PoStatus, string> = {
+  [PoStatus.Open]: 'primary',
+  [PoStatus.Closed]: 'success',
+  [PoStatus.Canceled]: 'secondary',
+};
 
 export function parseGender(title: string): Gender {
   const entry = Object.entries(GENDERS).find(([_, value]) => value === title);

@@ -20,6 +20,8 @@
         v-model="saleNo.value.value"
         readonly
         :loading="isFetchingSaleNo"
+        :hint="saleId ? undefined : $t('label.assigned_on_save')"
+        :persistent-hint="!saleId"
       />
 
       <v-text-field
@@ -77,7 +79,14 @@
               {{ formatRupiah(item.price) }}
             </template>
             <template v-slot:item.subtotal="{ item }">
-              {{ formatRupiah(item.subtotal) }}
+              <!-- Before discounts struck through, like a purchase order line. -->
+              <div
+                v-if="item.grossSubtotal !== item.subtotal"
+                class="text-caption text-decoration-line-through"
+              >
+                {{ formatRupiah(item.grossSubtotal) }}
+              </div>
+              <div>{{ formatRupiah(item.subtotal) }}</div>
             </template>
 
             <template #item.discounts="{ item }">{{
@@ -113,16 +122,7 @@
                 <td></td>
                 <td></td>
                 <td>Total</td>
-                <td>
-                  {{
-                    formatRupiah(
-                      displayInvProducts.reduce(
-                        (sum, product) => product.subtotal + sum,
-                        0,
-                      ),
-                    )
-                  }}
-                </td>
+                <td>{{ formatRupiah(netTotal) }}</td>
               </tr>
               <tr v-if="errors['saleItems']" class="text-error">
                 {{
@@ -231,7 +231,11 @@ const sizeHeaders = ref([
 const table = reactive({
   headers: [
     { title: t('label.sku'), key: 'product.sku' },
-    { title: t('label.colorway'), key: 'product.productColors', minWidth: '140' },
+    {
+      title: t('label.colorway'),
+      key: 'product.productColors',
+      minWidth: '140',
+    },
     {
       title: t('label.product_category'),
       key: 'product.productGroup.productCategory.name',
@@ -272,6 +276,8 @@ type InvProductsData = GetInvProductsQuery['getInvProducts'][number];
 interface InvProductAndSaleItems extends InvProductsData {
   saleItemSizes: ItemSize[];
   totalQty: number;
+  // Before discounts, and after.
+  grossSubtotal: number;
   subtotal: number;
 }
 const displayInvProducts = ref<InvProductAndSaleItems[]>([]);
@@ -291,6 +297,8 @@ const {
       .filter((product) => displayItemSizesMap.value.has(product.productId))
       .map((product) => ({
         ...product,
+        // A saved sale shows the price frozen on it, not today's.
+        ...savedPrices.value.get(product.productId),
         saleItemSizes:
           displayItemSizesMap.value.get(product.productId)?.saleItemSizes || [],
         totalQty:
@@ -298,6 +306,7 @@ const {
       }))
       .map((product) => ({
         ...product,
+        grossSubtotal: product.price ? product.totalQty * product.price : 0,
         subtotal: product.price
           ? product.totalQty *
             computeDiscounted(product.price, product.discounts)
@@ -316,6 +325,11 @@ const {
   },
 });
 
+// Prices frozen on a saved sale, by product.
+const savedPrices = ref(
+  new Map<string, { price: number | null; discounts: string[] }>(),
+);
+
 const { isFetching: isFetchingSaleNo, execute: generateSaleNo } = useQuery({
   query: GenerateSaleNoDocument,
   cachePolicy: 'network-only',
@@ -331,9 +345,13 @@ const {
   execute: createSale,
   error: errorCreate,
 } = useMutation(CreateSaleDocument, {
-  onData() {
+  onData(data) {
     emit('form-submit');
-    snack.show(t('status.saved'), SnackColor.Success);
+    // The number is assigned on save; it may differ from the preview.
+    snack.show(
+      `${t('status.saved')}: ${data.createSale.saleNo}`,
+      SnackColor.Success,
+    );
   },
   refetchTags: [CACHE_SALES, CACHE_INV_PRODUCTS],
 });
@@ -352,6 +370,12 @@ const {
     const sale = data.getSale;
     date.value.value = sale.date;
     saleNo.value.value = sale.saleNo;
+    savedPrices.value = new Map(
+      sale.saleItems.map((item) => [
+        item.productId,
+        { price: item.price ?? null, discounts: item.discounts },
+      ]),
+    );
 
     displayItemSizesMap.value = new Map(
       sale.saleItems.map((item) => [
@@ -383,6 +407,10 @@ const onSubmit = handleSubmit((data) => {
   const saleItems = data.saleItems.map((item) => ({
     productId: item.productId,
     invId: props.inventoryId!,
+    // The price shown; the server refuses the save if it has changed since.
+    expectedPrice:
+      displayInvProducts.value.find((p) => p.productId === item.productId)
+        ?.price ?? null,
     saleItemSizes: item.saleItemSizes.map((itemSize) => ({
       sizeId: itemSize.sizeId,
       quantity: itemSize.quantity,
@@ -391,10 +419,15 @@ const onSubmit = handleSubmit((data) => {
 
   createSale({
     data: {
-      ...data,
+      date: data.date,
       saleItems,
     },
   });
+});
+
+// A refused save may mean prices changed: show the current ones.
+watch(errorCreate, (error) => {
+  if (error) fetchInvProducts();
 });
 
 watch(
@@ -436,6 +469,10 @@ watch(date.value, (newDate) => {
     generateSaleNo({ variables: { date: date.value.value } });
   }
 });
+
+const netTotal = computed(() =>
+  displayInvProducts.value.reduce((sum, p) => sum + p.subtotal, 0),
+);
 
 function closeDialog() {
   dialog.isVisible = false;

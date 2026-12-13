@@ -6,6 +6,8 @@ fragment SaleFragment on SaleDto {
     id
     productId
     invId
+    price
+    discounts
     inventory {
       id
       name
@@ -21,6 +23,7 @@ fragment SaleFragment on SaleDto {
 mutation createSale($data: SaleCreateDto!) {
   createSale(data: $data) {
     id
+    saleNo
   }
 }
 
@@ -52,5 +55,6 @@ query getSalePerformance($startDate: Date!, $endDate: Date!, $invId: ID) {
     productCategoryName
     gender
     totalQuantity
+    totalAmount
   }
 }

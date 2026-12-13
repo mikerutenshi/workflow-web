@@ -47,8 +47,8 @@
             </v-col>
             <v-col class="d-flex align-center" cols="6" md="2">
               <v-switch
-                v-model="hideZeroQty"
-                :label="$t('label.hide_zero_qty')"
+                v-model="showZeroQty"
+                :label="$t('label.show_zero_qty')"
                 color="primary"
                 density="compact"
                 hide-details
@@ -256,7 +256,7 @@ enum DialogContent {
 
 const pageNo = ref(1);
 const itemsPerPage = ref(25);
-const hideZeroQty = ref(true);
+const showZeroQty = ref(false);
 
 const authStore = useAuthStore();
 const clearanceLevel = authStore.user?.role.clearanceLevel ?? 99;
@@ -279,7 +279,7 @@ const invProductsDisplay = computed(() => {
         totalQuantity,
       };
     })
-    .filter((product) => !hideZeroQty.value || product.totalQuantity > 0);
+    .filter((product) => showZeroQty.value || product.totalQuantity > 0);
 });
 const totalQty = computed(() => {
   const data = dataInvProducts.value?.getInvProducts;

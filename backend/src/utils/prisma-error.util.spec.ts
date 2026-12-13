@@ -1,5 +1,9 @@
 import { Prisma } from '@/generated/prisma/client';
-import { DbErrorCode, mapPrismaError } from './prisma-error.util';
+import {
+  DbErrorCode,
+  mapPrismaError,
+  withUniqueRetry,
+} from './prisma-error.util';
 
 function knownError(code: string): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('raw prisma noise', {
@@ -61,5 +65,30 @@ describe('mapPrismaError', () => {
   it('returns null for non-error values', () => {
     expect(mapPrismaError(undefined)).toBeNull();
     expect(mapPrismaError('boom')).toBeNull();
+  });
+});
+
+describe('withUniqueRetry', () => {
+  it('reruns after a unique-key clash', async () => {
+    const create = jest
+      .fn()
+      .mockRejectedValueOnce(knownError('P2002'))
+      .mockResolvedValueOnce('saved');
+    await expect(withUniqueRetry(create)).resolves.toBe('saved');
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after the last attempt', async () => {
+    const create = jest.fn().mockRejectedValue(knownError('P2002'));
+    await expect(withUniqueRetry(create, 3)).rejects.toMatchObject({
+      code: 'P2002',
+    });
+    expect(create).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry other errors', async () => {
+    const create = jest.fn().mockRejectedValue(new Error('refused'));
+    await expect(withUniqueRetry(create)).rejects.toThrow('refused');
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });

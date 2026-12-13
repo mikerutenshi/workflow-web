@@ -1,4 +1,5 @@
 import { InvTrf } from '@/models/inv-trf.model';
+import { WorkPoLink } from '@/models/work-po-link.model';
 import { ProductWithCategoryDto } from '@/product/dto/product-with-category.dto';
 import { WorkDto } from '@/production/dto/work.dto';
 import { Field, ObjectType } from '@nestjs/graphql';
@@ -15,4 +16,7 @@ export class WorkAndTasksDto extends WorkDto {
 
   @Field(() => InvTrf, { nullable: true })
   invTrf?: InvTrf | null;
+
+  @Field(() => WorkPoLink, { nullable: true })
+  poLink?: WorkPoLink | null;
 }

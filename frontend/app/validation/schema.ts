@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Cities } from '#imports';
 import { Provinces } from '#imports';
+import { normalizePhone, PHONE_PATTERN } from '~/utils/phone';
 import {
   AdjReason,
   MaterialUnit,
@@ -176,6 +177,8 @@ export const WorkSchema = z.object({
   ),
   note: z.string().max(255).trim().nullable().optional(),
   tagIds: z.array(positiveNumberString),
+  // The purchase order line this run is made for; null for stock production.
+  purchaseOrderItemId: positiveNumberString.nullable().optional(),
 });
 
 export function createTaskSchema(
@@ -236,6 +239,73 @@ export const InventorySchema = z.object({
       .nullable(),
     profitMargins: discounts,
   }),
+});
+
+// Empty text fields go out as null, so clearing one clears it on the server.
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => v || null);
+
+export const CustomerSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  address: optionalText(255),
+  city: z
+    .enum([...Cities.map((c) => c.title)] as [string, ...string[]])
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  town: optionalText(100),
+  phone: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => (v?.trim() ? normalizePhone(v) : null))
+    .refine((v) => v === null || PHONE_PATTERN.test(v), {
+      params: { i18n: 'zodI18n.errors.phone_number' },
+    }),
+  note: optionalText(255),
+  archived: z.boolean().optional(),
+  // Null removes the customer's formula; prices then come straight from MSRP.
+  priceFormula: z
+    .object({
+      offset: z.number().nullable().optional(),
+      multiplier: z
+        .string()
+        .regex(/^\d+(\.\d{1,2})?$/)
+        .nullable()
+        .optional(),
+      profitMargins: discounts,
+    })
+    .nullable(),
+});
+
+export const PurchaseOrderItemSchema = z.object({
+  productId: positiveNumberString,
+  discounts: discounts,
+  // The previewed price, for lines the server prices anew (see the form).
+  expectedPrice: z.number().int().nullable().optional(),
+  itemSizes: z
+    .array(
+      z.object({
+        sizeId: positiveNumberString,
+        quantity: z.number().int().min(1),
+      }),
+    )
+    .nonempty(),
+});
+
+export const PurchaseOrderSchema = z.object({
+  customerId: positiveNumberString,
+  customerRef: optionalText(50),
+  date: z.string().datetime(),
+  dueDate: z.string().datetime().nullable().optional(),
+  note: optionalText(255),
+  items: z.array(PurchaseOrderItemSchema).nonempty(),
 });
 
 export const InvTrfSchema = z.object({
@@ -309,7 +379,8 @@ export const SaleItemSchema = z.object({
 });
 
 export const SaleSchema = z.object({
-  saleNo: z.string().regex(/^[A-Z]{2,3}-[0-9]{6}-[0-9]{4}$/),
+  // A preview only: the server assigns the number on save.
+  saleNo: z.string().optional(),
   date: z.string().datetime(),
   saleItems: z.array(SaleItemSchema).nonempty(),
   note: z.string().max(255).trim().nullable().optional(),

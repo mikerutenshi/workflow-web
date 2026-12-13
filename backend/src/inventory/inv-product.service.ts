@@ -4,6 +4,7 @@ import { Gender, Prisma, Progress } from '@/generated/prisma/client';
 import { InvProduct } from '@/models/inv-product.model';
 import { PrismaService } from '@/prisma/prisma.service';
 import { computePrice } from '@/utils/functions.util';
+import { priceForInvProduct } from '@/utils/price-formula.util';
 import { Injectable } from '@nestjs/common';
 import { InvProductCreateDto } from './dto/inv-product-create.dto';
 import { InvProductUpdateDiscDto } from './dto/inv-product-update-disc.dto';
@@ -128,16 +129,9 @@ export class InvProductService {
           ...item,
           discounts: item.discounts.map((disc) => disc.toFixed(4)),
         })),
-        price: computePrice(
-          product.product.productGroup.msrp,
-          product.product.productGroup.skuNumeric,
-          product.product.sku,
-          product.product.productGroup.productCategoryId,
-          inventory.type,
-          product.discounts,
-          inventory.priceFormula?.offset,
-          inventory.priceFormula?.multiplier,
-        ),
+        // The same helper prices a sale line on save, so this preview and
+        // the saved price agree.
+        price: priceForInvProduct(product, inventory),
       };
     });
   }
@@ -498,7 +492,8 @@ export class InvProductService {
         product.productGroup.skuNumeric,
         product.sku,
         product.productGroup.productCategoryId,
-        priceFormula.inventory.type,
+        // Found by invId, so the inventory is there.
+        priceFormula.inventory!.type,
         discounts.map((disc) => Prisma.Decimal(disc)),
         priceFormula.offset,
         priceFormula.multiplier,

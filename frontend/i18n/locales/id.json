@@ -32,7 +32,9 @@
     "inventory_adjustments": "Penyesuaian Stok",
     "setting_parts": "Bagian",
     "setting_materials": "Bahan",
-    "setting_product_groups": "Grup Sepatu"
+    "setting_product_groups": "Grup Sepatu",
+    "purchase_orders": "Pesanan Pelanggan",
+    "setting_customers": "Pelanggan"
   },
   "page": {
     "artisan_create": "Buat Perajin Baru",
@@ -96,7 +98,13 @@
     "part_edit": "Ubah Bagian",
     "setting_materials": "Pengaturan Bahan",
     "material_create": "Buat Bahan Baru",
-    "material_edit": "Ubah Bahan"
+    "material_edit": "Ubah Bahan",
+    "purchase_orders": "Pesanan Pelanggan",
+    "purchase_order_create": "Buat Pesanan",
+    "purchase_order_edit": "Pesanan",
+    "setting_customers": "Pelanggan",
+    "customer_create": "Tambah Pelanggan",
+    "customer_edit": "Ubah Pelanggan"
   },
   "btn": {
     "setting-products": "Sepatu Baru",
@@ -125,7 +133,7 @@
     "add_discount": "Tambah Diskon",
     "add_profit_margin": "Tambah Margin Keuntungan",
     "inv_product_edit_disc": "Ubah Diskon",
-    "add_to_inventory": "Tambah ke Inventaris",
+    "add_to_inventory": "Tambah ke Inventaris Pabrik",
     "register": "Daftar",
     "inv-adjs": "Penyesuaian Stok Baru",
     "add_counted_item": "Tambah Sepatu Terhitung",
@@ -135,7 +143,14 @@
     "clear": "Kosongkan",
     "setting-materials": "Bahan Baru",
     "add_bom_line": "Tambah Baris",
-    "setting-product-groups": "Grup Sepatu Baru"
+    "setting-product-groups": "Grup Sepatu Baru",
+    "purchase-orders": "Pesanan Baru",
+    "setting-customers": "Tambah Pelanggan",
+    "cancel_order": "Batalkan Pesanan",
+    "close_order": "Tutup Pesanan",
+    "reopen_order": "Buka Kembali",
+    "make_work_order": "Buat SPK",
+    "close_short": "Tutup sebelum selesai"
   },
   "label": {
     "id": "ID",
@@ -162,7 +177,7 @@
     "all_tags": "Semua Label",
     "archived": "Diarsipkan",
     "show_archived": "Tampilkan Arsip",
-    "hide_zero_qty": "Sembunyikan Stok Kosong",
+    "show_zero_qty": "Tampilkan Stok Kosong",
     "select_jobs": "Pilih Bagian",
     "gender": "Segmen",
     "colors": "Warna",
@@ -276,7 +291,48 @@
     "materials_filled": "{filled} dari {required} bahan sudah dipilih",
     "repeatable": "Bisa berulang",
     "repeatable_hint": "Satu grup sepatu boleh memakai bagian ini lebih dari sekali (mis. Upper Kombinasi #1, #2)",
-    "colorway": "Kombinasi Warna"
+    "colorway": "Kombinasi Warna",
+    "all": "Semua",
+    "amount": "Nilai",
+    "produced": "Selesai Produksi",
+    "customer": "Pelanggan",
+    "customer_ref": "No. PO Pelanggan",
+    "phone": "Telepon",
+    "town": "Kota Kecil / Kecamatan",
+    "town_hint": "Di bawah kota/kabupaten, mis. Gombong, Lembang",
+    "price_formula": "Rumus Harga",
+    "customer_price_formula": "Rumus Harga Pelanggan",
+    "customer_price_formula_hint": "Harga per pasang di pesanan baru: (HET + Selisih) x Pengali, lalu dikurangi diskon berurutan. Kosongkan untuk menjual dengan HET.",
+    "customer_archived_hint": "Pelanggan yang diarsipkan tidak muncul saat membuat pesanan baru.",
+    "purchase_orders": "Pesanan",
+    "po_no": "No. Pesanan",
+    "due_date": "Tanggal Kirim",
+    "po_locked": "Pesanan ini {status}. Buka kembali untuk mengubahnya.",
+    "po_line_has_works": "Sudah ada SPK, sepatu tidak bisa diganti",
+    "discounts_chain": "Diskon",
+    "discounts_chain_hint": "Berurutan, mis. 10 + 5",
+    "price_per_pair": "Harga / pasang",
+    "no_msrp": "Grup sepatu belum ada HET",
+    "priced_on_save": "Harga dihitung saat disimpan",
+    "produced_of_planned": "Selesai / di SPK",
+    "po_line_needs_quantity": "Isi jumlah untuk minimal satu ukuran",
+    "po_needs_line": "Tambahkan minimal satu sepatu",
+    "purchase_order_line": "Untuk pesanan",
+    "po_line_summary": "Dipesan {ordered} ({sizes}), {remaining} belum masuk SPK",
+    "phone_hint": "mis. 0812 3456 7890 atau 022 1234567",
+    "work_source_po": "Untuk pesanan",
+    "work_source_stock": "Untuk stok",
+    "po_line_search_hint": "Cari no. pesanan, pelanggan, atau sepatu",
+    "no_open_po_lines": "Tidak ada pesanan terbuka yang masih perlu dibuatkan SPK",
+    "closed_short_reason": "Ditutup sebelum selesai: {reason}",
+    "close_short_explain": "Belum semua pasang di pesanan ini selesai diproduksi. Tulis alasan pesanan ditutup sekarang.",
+    "close_reason": "Alasan",
+    "po_cancel_has_works": "Hapus dulu SPK-nya",
+    "po_cancel_has_finished": "Sudah ada SPK yang selesai; tutup pesanan saja",
+    "po_close_has_unfinished": "Selesaikan atau hapus dulu SPK-nya",
+    "total_sales_value": "Total nilai penjualan",
+    "assigned_on_save": "Dibuat saat disimpan",
+    "work_for": "Untuk"
   },
   "card": {
     "fill_quantities": "Isi Jumlah Sepatu",
@@ -343,7 +399,8 @@
       "not_a_number": "Harus berupa angka",
       "required_selection": "Silakan pilih salah satu",
       "decimal_2_places": "Harus berupa angka dengan maksimal 2 digit di belakang koma",
-      "positive_number": "Harus lebih dari 0"
+      "positive_number": "Harus lebih dari 0",
+      "phone_number": "Isi nomor Indonesia yang diawali 0 atau +62, 9 sampai 13 angka"
     },
     "types": {
       "object": "Tipe harus berupa objek",
@@ -419,5 +476,10 @@
     "SHEET": "lembar",
     "BOX": "dus",
     "CONE": "cone"
+  },
+  "po_status": {
+    "open": "Terbuka",
+    "closed": "Selesai",
+    "canceled": "Dibatalkan"
   }
 }

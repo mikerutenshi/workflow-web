@@ -299,6 +299,7 @@ type Work {
   productId: ID!
   progress: Progress!
   note: String
+  purchaseOrderItemId: ID
 }
 
 type InvTrfDto {
@@ -584,6 +585,7 @@ type WorkWithProduct {
   productId: ID!
   progress: Progress!
   note: String
+  purchaseOrderItemId: ID
   workSizes: [SizeToWork!]!
   product: ProductWithCategoryDto!
 }
@@ -637,6 +639,19 @@ type TaskAndArtisanDto {
   artisan: Artisan
 }
 
+type WorkPoLink {
+  purchaseOrderId: ID!
+  poNo: String!
+  customerName: String!
+  status: PoStatus!
+}
+
+enum PoStatus {
+  OPEN
+  CLOSED
+  CANCELED
+}
+
 type WorkAndTasksDto {
   id: ID!
   createdBy: ID!
@@ -648,11 +663,13 @@ type WorkAndTasksDto {
   productId: ID!
   progress: Progress!
   note: String
+  purchaseOrderItemId: ID
   workSizes: [SizeToWork!]!
   tags: [Tag!]!
   tasks: [TaskAndArtisanDto!]!
   product: ProductWithCategoryDto!
   invTrf: InvTrf
+  poLink: WorkPoLink
 }
 
 type SaleItemToSize {
@@ -667,6 +684,8 @@ type SaleItem {
   saleId: ID!
   invId: ID!
   productId: ID!
+  price: Int
+  discounts: [String!]!
   saleItemSizes: [SaleItemToSize!]!
 }
 
@@ -686,6 +705,8 @@ type SaleItemDto {
   saleId: ID!
   invId: ID!
   productId: ID!
+  price: Int
+  discounts: [String!]!
   saleItemSizes: [SaleItemToSize!]!
   inventory: Inventory!
 }
@@ -708,6 +729,83 @@ type SalePerformanceDto {
   productCategoryName: String!
   gender: Gender!
   totalQuantity: Float!
+  totalAmount: Float!
+}
+
+type Customer {
+  id: ID!
+  createdBy: ID!
+  updatedBy: ID
+  createdAt: Date!
+  updatedAt: Date!
+  name: String!
+  address: String
+  city: String
+  town: String
+  phone: String
+  note: String
+  archived: Boolean!
+}
+
+type CustomerDto {
+  id: ID!
+  createdBy: ID!
+  updatedBy: ID
+  createdAt: Date!
+  updatedAt: Date!
+  name: String!
+  address: String
+  city: String
+  town: String
+  phone: String
+  note: String
+  archived: Boolean!
+  priceFormula: PriceFormula
+  purchaseOrderCount: Int!
+}
+
+type PurchaseOrderLinePrice {
+  productId: ID!
+  price: Int
+  discounts: [String!]!
+}
+
+type PurchaseOrderItemToSize {
+  purchaseOrderItemId: ID!
+  sizeId: ID!
+  size: Size!
+  quantity: Int!
+  planned: Int!
+  produced: Int!
+  remaining: Int!
+}
+
+type PurchaseOrderItem {
+  id: ID!
+  purchaseOrderId: ID!
+  productId: ID!
+  product: Product!
+  price: Int
+  discounts: [String!]!
+  itemSizes: [PurchaseOrderItemToSize!]!
+}
+
+type PurchaseOrderDetail {
+  id: ID!
+  createdBy: ID!
+  updatedBy: ID
+  createdAt: Date!
+  updatedAt: Date!
+  poNo: String!
+  customerRef: String
+  customerId: ID!
+  date: Date!
+  dueDate: Date
+  status: PoStatus!
+  closeReason: String
+  note: String
+  customer: Customer!
+  items: [PurchaseOrderItem!]!
 }
 
 """Date custom scalar type"""
@@ -764,6 +862,22 @@ type Query {
   getSale(id: ID!): SaleDto!
   getSalePerformance(startDate: Date!, endDate: Date!, invId: ID): [SalePerformanceDto!]!
   generateSaleNo(date: Date!): String!
+  getCustomers(includeArchived: Boolean! = false): [CustomerDto!]!
+  getCustomer(id: ID!): CustomerDto!
+  getPurchaseOrders(customerId: ID, status: PoStatus, startDate: Date, endDate: Date): [PurchaseOrderDetail!]!
+  generatePoNo(date: Date!): String!
+  previewPurchaseOrderPrices(data: PurchaseOrderPricePreviewDto!): [PurchaseOrderLinePrice!]!
+  getPurchaseOrder(id: ID!): PurchaseOrderDetail!
+}
+
+input PurchaseOrderPricePreviewDto {
+  customerId: ID!
+  lines: [PurchaseOrderPricePreviewInputDto!]!
+}
+
+input PurchaseOrderPricePreviewInputDto {
+  productId: ID!
+  discounts: [String!]
 }
 
 type Mutation {
@@ -830,6 +944,13 @@ type Mutation {
   deleteInvAdj(id: ID!): Boolean!
   createSale(data: SaleCreateDto!): Sale!
   deleteSale(id: ID!): Boolean!
+  createCustomer(data: CustomerCreateDto!): CustomerDto!
+  updateCustomer(id: ID!, data: CustomerUpdateDto!): CustomerDto!
+  deleteCustomer(id: ID!): Boolean!
+  createPurchaseOrder(data: PurchaseOrderCreateDto!): PurchaseOrderDetail!
+  updatePurchaseOrder(id: ID!, data: PurchaseOrderUpdateDto!): PurchaseOrderDetail!
+  setPurchaseOrderStatus(id: ID!, status: PoStatus!, reason: String): PurchaseOrderDetail!
+  deletePurchaseOrder(id: ID!): Boolean!
 }
 
 input RoleDto {
@@ -964,6 +1085,7 @@ input WorkCreateDto {
   productId: ID!
   workSizes: [SizeToWorkCreateDto!]!
   note: String
+  purchaseOrderItemId: ID
   tagIds: [ID!]!
 }
 
@@ -978,6 +1100,7 @@ input WorkUpdateDto {
   productId: ID
   workSizes: [SizeToWorkCreateDto!]!
   note: String
+  purchaseOrderItemId: ID
   tagIds: [ID!]!
 }
 
@@ -1120,7 +1243,6 @@ input InvAdjUpdateDto {
 }
 
 input SaleCreateDto {
-  saleNo: String!
   date: Date!
   saleItems: [SaleItemCreateDto!]!
 }
@@ -1128,10 +1250,62 @@ input SaleCreateDto {
 input SaleItemCreateDto {
   productId: ID!
   invId: ID!
+  expectedPrice: Int
   saleItemSizes: [SaleItemToSizeCreateDto!]!
 }
 
 input SaleItemToSizeCreateDto {
   sizeId: ID!
   quantity: Float!
+}
+
+input CustomerCreateDto {
+  name: String!
+  address: String
+  city: String
+  town: String
+  phone: String
+  note: String
+  priceFormula: PriceFormulaCreateDto
+}
+
+input CustomerUpdateDto {
+  name: String
+  address: String
+  city: String
+  town: String
+  phone: String
+  note: String
+  priceFormula: PriceFormulaCreateDto
+  archived: Boolean
+}
+
+input PurchaseOrderCreateDto {
+  customerId: ID!
+  customerRef: String
+  date: Date!
+  dueDate: Date
+  note: String
+  items: [PurchaseOrderItemInputDto!]!
+}
+
+input PurchaseOrderItemInputDto {
+  productId: ID!
+  discounts: [String!]
+  expectedPrice: Int
+  itemSizes: [PurchaseOrderItemSizeInputDto!]!
+}
+
+input PurchaseOrderItemSizeInputDto {
+  sizeId: ID!
+  quantity: Int!
+}
+
+input PurchaseOrderUpdateDto {
+  customerId: ID
+  customerRef: String
+  date: Date
+  dueDate: Date
+  note: String
+  items: [PurchaseOrderItemInputDto!]
 }

@@ -4,6 +4,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsDate,
+  IsInt,
   IsOptional,
   IsString,
   Matches,
@@ -47,6 +48,15 @@ export class WorkCreateDto {
   @MaxLength(255)
   @IsOptional()
   note!: string | null;
+
+  // The purchase order line this run is made for; null for stock production.
+  // Its product must be this work's product (checked in WorkService).
+  @Field(() => ID, { nullable: true })
+  @Transform(({ value }) => (value == null ? value : parseInt(value, 10)))
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  purchaseOrderItemId?: number | null;
 
   // Empty is allowed -- not every run is spoken for. GraphQL delivers ID as a
   // string, hence the parse, matching invIds in auth/dto/user-update.dto.ts.

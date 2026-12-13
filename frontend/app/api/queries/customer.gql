@@ -1,0 +1,142 @@
+fragment CustomerFragment on CustomerDto {
+  id
+  name
+  address
+  city
+  town
+  phone
+  note
+  archived
+  purchaseOrderCount
+  priceFormula {
+    id
+    offset
+    multiplier
+    profitMargins
+  }
+}
+
+query getCustomers($includeArchived: Boolean! = false) {
+  getCustomers(includeArchived: $includeArchived) {
+    ...CustomerFragment
+  }
+}
+
+query getCustomer($id: ID!) {
+  getCustomer(id: $id) {
+    ...CustomerFragment
+  }
+}
+
+mutation createCustomer($data: CustomerCreateDto!) {
+  createCustomer(data: $data) {
+    id
+  }
+}
+
+mutation updateCustomer($id: ID!, $data: CustomerUpdateDto!) {
+  updateCustomer(id: $id, data: $data) {
+    id
+  }
+}
+
+mutation deleteCustomer($id: ID!) {
+  deleteCustomer(id: $id)
+}
+
+fragment PurchaseOrderFragment on PurchaseOrderDetail {
+  id
+  poNo
+  customerRef
+  customerId
+  date
+  dueDate
+  status
+  closeReason
+  note
+  customer {
+    id
+    name
+    city
+    town
+  }
+  items {
+    id
+    productId
+    product {
+      id
+      sku
+    }
+    price
+    discounts
+    itemSizes {
+      sizeId
+      size {
+        ...Size
+      }
+      quantity
+      planned
+      produced
+      remaining
+    }
+  }
+}
+
+query getPurchaseOrders(
+  $customerId: ID
+  $status: PoStatus
+  $startDate: Date
+  $endDate: Date
+) {
+  getPurchaseOrders(
+    customerId: $customerId
+    status: $status
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    ...PurchaseOrderFragment
+  }
+}
+
+query getPurchaseOrder($id: ID!) {
+  getPurchaseOrder(id: $id) {
+    ...PurchaseOrderFragment
+  }
+}
+
+mutation createPurchaseOrder($data: PurchaseOrderCreateDto!) {
+  createPurchaseOrder(data: $data) {
+    id
+    poNo
+  }
+}
+
+mutation updatePurchaseOrder($id: ID!, $data: PurchaseOrderUpdateDto!) {
+  updatePurchaseOrder(id: $id, data: $data) {
+    id
+  }
+}
+
+mutation setPurchaseOrderStatus($id: ID!, $status: PoStatus!, $reason: String) {
+  setPurchaseOrderStatus(id: $id, status: $status, reason: $reason) {
+    id
+    status
+    closeReason
+  }
+}
+
+mutation deletePurchaseOrder($id: ID!) {
+  deletePurchaseOrder(id: $id)
+}
+
+query generatePoNo($date: Date!) {
+  generatePoNo(date: $date)
+}
+
+query previewPurchaseOrderPrices($data: PurchaseOrderPricePreviewDto!) {
+  previewPurchaseOrderPrices(data: $data) {
+    productId
+    price
+    discounts
+  }
+}
