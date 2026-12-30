@@ -4,7 +4,7 @@ import { Operation } from '@/models/operation.enum';
 import { Role } from '@/models/role.enum';
 import { User } from '@/models/user.model';
 import { PrismaService } from '@/prisma/prisma.service';
-import { generateId, getStartOfDay } from '@/utils/functions.util';
+import { generateId } from '@/utils/functions.util';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
 import { InvAdjCreateDto } from './dto/inv-adj-create.dto';
@@ -23,17 +23,11 @@ export class InvAdjService {
   ) {}
 
   async generateInvAdjNo(date: Date): Promise<string> {
-    const startOfDay = getStartOfDay(date);
-    const oneDayMore = dayjs(startOfDay).add(1, 'day').toDate();
+    const prefix = `${Operation.Adjustment}-${dayjs.tz(date).format('YYMMDD')}-`;
 
     const lastAdj = await this.prisma.invAdj.findFirst({
       orderBy: { adjNo: 'desc' },
-      where: {
-        adjDate: {
-          gte: startOfDay,
-          lt: oneDayMore,
-        },
-      },
+      where: { adjNo: { startsWith: prefix } },
     });
 
     return generateId(Operation.Adjustment, lastAdj?.adjNo, date);

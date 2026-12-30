@@ -16,7 +16,7 @@ import utc from 'dayjs/plugin/utc';
 import { Job, PrismaClient } from '../src/generated/prisma/client';
 import { Operation } from '../src/models/operation.enum';
 
-// Same convention as getStartOfDay in src/utils/functions.util.ts: a work order
+// Same convention as src/utils/functions.util.ts: a work order
 // is dated to local midnight in Jakarta, not on whatever machine runs this.
 dayjs.extend(utc);
 dayjs.extend(timezone);
