@@ -5,7 +5,7 @@ import { User } from '@/models/user.model';
 import { Operation } from '@/models/operation.enum';
 import { PrismaService } from '@/prisma/prisma.service';
 import { PoStatus, Prisma } from '@/generated/prisma/client';
-import { generateId, getStartOfDay } from '@/utils/functions.util';
+import { generateId } from '@/utils/functions.util';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
 import { WorkCreateDto } from './dto/work-create.dto';
@@ -271,8 +271,7 @@ export class WorkService {
   }
 
   async generateOrderNo(date: Date): Promise<string> {
-    const startOfDay = getStartOfDay(date);
-    const oneDayMore = dayjs(startOfDay).add(1, 'day').toDate();
+    const prefix = `${Operation.Work}-${dayjs.tz(date).format('YYMMDD')}-`;
 
     const lastWork = await this.prisma.work.findFirst({
       orderBy: { orderNo: 'desc' },
@@ -281,11 +280,7 @@ export class WorkService {
         // share this column. Excluding them keeps the descending string
         // sort a true sequence sort, and stops generateId being handed a
         // shape it rejects.
-        orderNo: { startsWith: `${Operation.Work}-` },
-        date: {
-          gte: startOfDay,
-          lt: oneDayMore,
-        },
+        orderNo: { startsWith: prefix },
       },
     });
     const lastOrderNo = lastWork?.orderNo;

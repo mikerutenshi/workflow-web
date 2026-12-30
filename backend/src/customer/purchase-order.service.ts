@@ -9,11 +9,7 @@ import { PurchaseOrderLinePrice } from '@/models/purchase-order-line-price.model
 import { PurchaseOrderDetail } from '@/models/purchase-order.model';
 import { User } from '@/models/user.model';
 import { PrismaService } from '@/prisma/prisma.service';
-import {
-  computePrice,
-  generateId,
-  getStartOfDay,
-} from '@/utils/functions.util';
+import { computePrice, generateId } from '@/utils/functions.util';
 import { assertExpectedPrice } from '@/utils/price-formula.util';
 import { withUniqueRetry } from '@/utils/prisma-error.util';
 import { Injectable } from '@nestjs/common';
@@ -169,17 +165,16 @@ export class PurchaseOrderService {
     return this.nextPoNo(this.prisma, date);
   }
 
-  // ORD-<yymmdd>-<seq>, numbered per order date like work orders.
+  // ORD-<yymmdd>-<seq>. The last number is looked up by its prefix, not by the
+  // order's date: an order keeps its number when its date is edited.
   private async nextPoNo(
     tx: Prisma.TransactionClient,
     date: Date,
   ): Promise<string> {
-    const startOfDay = getStartOfDay(date);
+    const prefix = `${Operation.Order}-${dayjs.tz(date).format('YYMMDD')}-`;
+
     const last = await tx.purchaseOrder.findFirst({
-      where: {
-        poNo: { startsWith: `${Operation.Order}-` },
-        date: { gte: startOfDay, lt: dayjs(startOfDay).add(1, 'day').toDate() },
-      },
+      where: { poNo: { startsWith: prefix } },
       orderBy: { poNo: 'desc' },
       select: { poNo: true },
     });
